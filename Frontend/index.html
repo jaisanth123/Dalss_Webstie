@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/jpeg" href="/brand/logo.jpg" />
+    <link rel="apple-touch-icon" href="/brand/logo.jpg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#DD2A27" />
+    <meta name="description" content="Dalss Time Park Restaurant and Cafe — kitchen stock book" />
+    <title>Dalss Time Park · Stock Book</title>
+    <style>
+      /* ---------- Dalss animated logo (shared by splash + in-app loaders) ---------- */
+      .dl-screen, #splash {
+        position: fixed; inset: 0; z-index: 9999;
+        display: grid; place-items: center;
+        background: radial-gradient(circle at 50% 42%, #ffffff 0%, #fbf8f3 60%, #f6f1e9 100%);
+      }
+      #splash { transition: opacity .5s ease, visibility .5s ease; }
+      #splash.dl-hide { opacity: 0; visibility: hidden; }
+      .dl-wrap { width: min(210px, 54vw); display: flex; flex-direction: column; align-items: center; gap: 22px; }
+      .dl-logo { display: block; width: 100%; height: auto; overflow: visible; }
+
+      .dl-draw { fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1;
+        animation: dl-draw .95s cubic-bezier(.65,0,.35,1) forwards; }
+      .dl-dome  { stroke: #f69d26; stroke-width: 3; }
+      .dl-dome2 { stroke: #f69d26; stroke-width: 4.5; animation-delay: .2s; }
+      .dl-swoosh { stroke: url(#dl-swoosh); stroke-width: 5; animation-delay: 1.05s; }
+
+      .dl-cloche { fill: #f69d26; transform-box: fill-box; transform-origin: 50% 100%; opacity: 0;
+        animation: dl-pop .6s cubic-bezier(.2,.9,.3,1.3) .45s forwards; }
+
+      .dl-steam path { fill: none; stroke: #dd2a27; stroke-width: 3; stroke-linecap: round;
+        stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0;
+        animation: dl-steam 1.9s ease-in-out infinite; }
+      .dl-steam path:nth-child(1) { animation-delay: .95s; }
+      .dl-steam path:nth-child(2) { animation-delay: 1.15s; }
+      .dl-steam path:nth-child(3) { animation-delay: 1.35s; }
+
+      .dl-word { font: 800 44px "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+        letter-spacing: 1px; fill: #f69d26; opacity: 0; animation: dl-rise .6s ease-out .75s forwards; }
+      .dl-script { font: italic 600 19px Georgia, "Times New Roman", serif; letter-spacing: .5px;
+        fill: #e5432d; opacity: 0; animation: dl-rise .6s ease-out .95s forwards; }
+
+      .dl-bar { position: relative; width: 112px; height: 3px; border-radius: 99px; background: #efe8dd; overflow: hidden;
+        opacity: 0; animation: dl-fade .4s ease-out 1.1s forwards; }
+      .dl-bar::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: inherit;
+        background: linear-gradient(90deg, #dd2a27, #f69d26); animation: dl-slide 1.15s ease-in-out infinite; }
+
+      /* Route-change progress bar */
+      .dl-progress { position: fixed; top: 0; left: 0; z-index: 70; height: 3px; width: 100%;
+        background: linear-gradient(90deg, #dd2a27, #f69d26, #fbbf24);
+        box-shadow: 0 0 10px rgba(246,157,38,.55);
+        transform-origin: 0 50%; animation: dl-progress .7s cubic-bezier(.2,.8,.2,1) forwards; }
+
+      @keyframes dl-draw { to { stroke-dashoffset: 0; } }
+      @keyframes dl-pop { from { opacity: 0; transform: scale(.55) translateY(6px); } to { opacity: 1; transform: none; } }
+      @keyframes dl-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      @keyframes dl-fade { to { opacity: 1; } }
+      @keyframes dl-steam {
+        0%   { stroke-dashoffset: 1;  opacity: 0; transform: translateY(4px); }
+        35%  { opacity: 1; }
+        100% { stroke-dashoffset: -1; opacity: 0; transform: translateY(-6px); }
+      }
+      @keyframes dl-slide { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+      @keyframes dl-progress {
+        0%   { transform: scaleX(0); opacity: 1; }
+        70%  { transform: scaleX(.85); opacity: 1; }
+        100% { transform: scaleX(1); opacity: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .dl-draw, .dl-cloche, .dl-word, .dl-script, .dl-bar { animation-duration: .01ms !important; animation-delay: 0s !important; }
+        .dl-steam path, .dl-bar::after { animation: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="splash" role="status" aria-label="Loading">
+      <div class="dl-wrap">
+        <svg class="dl-logo" viewBox="0 0 240 250" aria-hidden="true">
+          <defs>
+            <linearGradient id="dl-swoosh" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stop-color="#f69d26" />
+              <stop offset="0.5" stop-color="#fbbf24" />
+              <stop offset="1" stop-color="#f69d26" />
+            </linearGradient>
+          </defs>
+          <path class="dl-draw dl-dome" pathLength="1" d="M46 84 C 78 62, 104 52, 120 22 C 136 52, 162 62, 194 84" />
+          <path class="dl-draw dl-dome2" pathLength="1" d="M58 86 Q120 56 182 86" />
+          <g class="dl-steam">
+            <path pathLength="1" d="M106 94 c-5 -6 5 -10 0 -18" />
+            <path pathLength="1" d="M120 92 c-5 -6 5 -10 0 -20" />
+            <path pathLength="1" d="M134 94 c-5 -6 5 -10 0 -18" />
+          </g>
+          <g class="dl-cloche">
+            <circle cx="120" cy="100" r="4.5" />
+            <path d="M86 138 a34 34 0 0 1 68 0 Z" />
+            <rect x="78" y="141" width="84" height="5" rx="2.5" />
+          </g>
+          <text class="dl-word" x="120" y="192" text-anchor="middle">D<tspan fill="#dd2a27">A</tspan>LSS</text>
+          <text class="dl-script" x="120" y="216" text-anchor="middle">Time Park</text>
+          <path class="dl-draw dl-swoosh" pathLength="1" d="M66 228 Q120 248 174 228" />
+        </svg>
+        <div class="dl-bar"></div>
+      </div>
+    </div>
+    <script>
+      // Keep the intro visible long enough to play once (~1.7s), then fade out.
+      window.__hideSplash = function () {
+        var el = document.getElementById('splash')
+        if (!el || el.dataset.hiding) return
+        el.dataset.hiding = '1'
+        var wait = Math.max(0, 1700 - performance.now())
+        setTimeout(function () {
+          el.classList.add('dl-hide')
+          setTimeout(function () { el.remove() }, 550)
+        }, wait)
+      }
+      // Safety net: never block the app if something goes wrong.
+      setTimeout(function () { window.__hideSplash && window.__hideSplash() }, 8000)
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
