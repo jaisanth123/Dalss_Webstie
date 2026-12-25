@@ -19,6 +19,7 @@ import { addDays, fmtMoney, fmtNum, fmtShortDay, fmtTime, isoDay } from '../lib/
 import { useFetch, useName, usePrefersReducedMotion } from '../lib/hooks'
 import { DateRangeBar } from '../components/DateRangeBar'
 import { PurchaseBillForm } from '../components/PurchaseBill'
+import { WasteForm } from '../components/WasteForm'
 import {
   Container,
   CountUp,
@@ -39,6 +40,7 @@ export default function DashboardPage() {
   const reduce = usePrefersReducedMotion()
 
   const [billOpen, setBillOpen] = useState(false)
+  const [wasteOpen, setWasteOpen] = useState(false)
   const [range, setRange] = useState(() => ({
     preset: 'd7',
     from: isoDay(addDays(new Date(), -6)),
@@ -63,6 +65,14 @@ export default function DashboardPage() {
       setBillOpen(true)
     } else {
       navigate('/purchases')
+    }
+  }
+
+  const openWaste = () => {
+    if (window.matchMedia('(min-width: 640px)').matches) {
+      setWasteOpen(true)
+    } else {
+      navigate('/wastage')
     }
   }
 
@@ -93,6 +103,24 @@ export default function DashboardPage() {
             <p className="mt-1 line-clamp-1 text-[13px] text-stone-600">{t('purchases.takeBillHint')}</p>
             <span className="mt-3 inline-flex items-center gap-1 text-[14px] font-bold text-saffron-700 group-hover:translate-x-0.5 transition-transform">
               + {t('purchases.newBill')} <ArrowRight className="size-4" />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openWaste}
+            className="card card-lift group relative overflow-hidden border-rose-300 bg-gradient-to-br from-rose-50/90 via-white to-white p-5 text-left hover:border-rose-500"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[15px] font-semibold text-rose-800">{t('wastage.title')}</span>
+              <span className="grid size-10 place-items-center rounded-xl bg-rose-600 text-white shadow-xs transition-transform duration-200 group-hover:scale-105">
+                <Trash2 className="size-5" />
+              </span>
+            </div>
+            <p className="mt-2 text-[22px] font-extrabold tracking-tight text-ink">{t('wastage.markWaste')}</p>
+            <p className="mt-1 line-clamp-1 text-[13px] text-stone-600">{t('wastage.markWasteHint')}</p>
+            <span className="mt-3 inline-flex items-center gap-1 text-[14px] font-bold text-rose-700 group-hover:translate-x-0.5 transition-transform">
+              + {t('wastage.markWaste')} <ArrowRight className="size-4" />
             </span>
           </button>
         </div>
@@ -320,6 +348,12 @@ export default function DashboardPage() {
       <Sheet open={billOpen} onClose={() => setBillOpen(false)} title={t('purchases.newBill')} wide>
         <div data-accent="purchase">
           <PurchaseBillForm compact onSaved={() => setBillOpen(false)} />
+        </div>
+      </Sheet>
+
+      <Sheet open={wasteOpen} onClose={() => setWasteOpen(false)} title={t('wastage.markWaste')} wide>
+        <div data-accent="waste">
+          <WasteForm onSaved={() => setWasteOpen(false)} />
         </div>
       </Sheet>
     </Page>

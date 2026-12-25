@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Search, UtensilsCrossed, X } from 'lucide-react'
+import { Plus, Search, UtensilsCrossed, X } from 'lucide-react'
 import { fmtNum, isUrl } from '../lib/format'
 import { useName } from '../lib/hooks'
 import { Empty, LowPill, Sheet, Tabs } from './ui'
@@ -27,7 +27,7 @@ function PickerImage({ src, alt }) {
 }
 
 /** Visual pick-list of master items — cooks pick by picture, never type names */
-export function ItemPicker({ open, onClose, items, onPick, title, excludeIds = [] }) {
+export function ItemPicker({ open, onClose, items, onPick, title, excludeIds = [], onAddNew }) {
   const { t } = useTranslation()
   const nameOf = useName()
   const [cat, setCat] = useState('all')
@@ -53,22 +53,38 @@ export function ItemPicker({ open, onClose, items, onPick, title, excludeIds = [
   return (
     <Sheet open={open} onClose={onClose} title={title || t('common.item')} wide>
       <div className="space-y-4">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-stone-400" />
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={t('common.searchItems')}
-            className="input pl-12 pr-12"
-          />
-          {q && (
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-stone-400" />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={t('common.searchItems')}
+              className="input pl-12 pr-12"
+            />
+            {q && (
+              <button
+                type="button"
+                onClick={() => setQ('')}
+                className="absolute right-2 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-lg text-stone-400 hover:bg-stone-100"
+              >
+                <X className="size-5" />
+              </button>
+            )}
+          </div>
+          {onAddNew && (
             <button
               type="button"
-              onClick={() => setQ('')}
-              className="absolute right-2 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-lg text-stone-400 hover:bg-stone-100"
+              onClick={() => {
+                const draft = q.trim()
+                onClose()
+                onAddNew(draft)
+              }}
+              className="btn-accent min-h-12 shrink-0 px-3.5 text-[14px]"
             >
-              <X className="size-5" />
+              <Plus className="size-4" />
+              {t('stock.addItem')}
             </button>
           )}
         </div>

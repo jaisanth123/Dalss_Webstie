@@ -3,10 +3,15 @@ import { useTranslation } from 'react-i18next'
 import { Plus, Search, ShoppingBasket, Trash2 } from 'lucide-react'
 import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
+import { post } from '../lib/api'
 import { fmtMoney, fmtNum, round } from '../lib/format'
 import { useName, useSaveState } from '../lib/hooks'
 import { ItemPicker } from './ItemPicker'
-import { Pic, SaveButton } from './ui'
+import { PhotoCapture } from './PhotoCapture'
+import { Field, Pic, SaveButton, Sheet } from './ui'
+
+const CATS = ['groceries', 'vegetables', 'meat', 'dairy']
+const UNITS = ['kg', 'g', 'L', 'ml', 'pcs', 'pack']
 
 function lineQty(l) {
   const packSize = Number(l.item.packSize) || 0
@@ -42,6 +47,17 @@ export function PurchaseBillForm({ onSaved, compact = false }) {
   const [lines, setLines] = useState([])
   const [paidInput, setPaidInput] = useState('')
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [newItemOpen, setNewItemOpen] = useState(false)
+  const [newItemForm, setNewItemForm] = useState({
+    nameEn: '',
+    nameTa: '',
+    category: 'groceries',
+    unit: 'kg',
+    lastPrice: '',
+    photo: '',
+  })
+  const [newItemErr, setNewItemErr] = useState('')
+  const [newItemSaveState, runNewItemSave] = useSaveState()
   const [err, setErr] = useState('')
 
   const inBillIds = useMemo(() => new Set(lines.map((l) => l.item._id)), [lines])
@@ -95,6 +111,43 @@ export function PurchaseBillForm({ onSaved, compact = false }) {
 
   const removeLine = (idx) => setLines((prev) => prev.filter((_, i) => i !== idx))
 
+  const openQuickNewItem = (prefill = '') => {
+    const text = String(prefill || '').trim()
+    const isTamil = /[\u0B80-\u0BFF]/.test(text)
+    setNewItemForm({
+      nameEn: isTamil ? '' : text,
+      nameTa: isTamil ? text : '',
+      category: 'groceries',
+      unit: 'kg',
+      lastPrice: '',
+      photo: '',
+    })
+    setNewItemErr('')
+    setNewItemOpen(true)
+  }
+
+  const saveQuickNewItem = async (e) => {
+    e.preventDefault()
+    if (!newItemForm.nameEn.trim() && !newItemForm.nameTa.trim()) {
+      return setNewItemErr(t('stock.nameRequired'))
+    }
+    await runNewItemSave(async () => {
+      const created = await post('/items', {
+        name: { en: newItemForm.nameEn.trim(), ta: newItemForm.nameTa.trim() },
+        category: newItemForm.category,
+        unit: newItemForm.unit,
+        lastPrice: Number(newItemForm.lastPrice) || 0,
+        stock: 0,
+        ...(newItemForm.photo ? { photo: newItemForm.photo } : {}),
+      })
+      setNewItemOpen(false)
+      await refresh()
+      bump()
+      if (created?._id) addItem(created)
+      toast.success(t('stock.savedItem'))
+    }).catch((ex) => toast.error(ex?.message || t('errors.generic')))
+  }
+
   const handleSearchKeyDown = (e) => {
     if (e.key === 'Enter' && searchResults.length > 0) {
       e.preventDefault()
@@ -143,6 +196,7 @@ export function PurchaseBillForm({ onSaved, compact = false }) {
   }
 
   return (
+    <>
     <form onSubmit={handleSave} className="space-y-4">
       {/* Supplier & Bill Note */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -181,7 +235,7 @@ export function PurchaseBillForm({ onSaved, compact = false }) {
             className="input min-h-11 pl-9 text-[15px]"
             autoComplete="off"
           />
-          {searchResults.length > 0 && (
+          {searchQ.trim().length > 0 && (
             <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 divide-y divide-stone-100 overflow-y-auto rounded-2xl border border-stone-200 bg-white shadow-xl">
               {searchResults.map((it) => {
                 const unitLbl = t(`units.${it.unit}`)
@@ -213,6 +267,20 @@ export function PurchaseBillForm({ onSaved, compact = false }) {
                   </button>
                 )
               })}
+              <button
+                type="button"
+                onClick={() => {
+                  const q = searchQ.trim()
+                  setSearchQ('')
+                  openQuickNewItem(q)
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[14px] font-bold text-saffron-700 hover:bg-saffron-50/70"
+              >
+                <Plus className="size-4 shrink-0" />
+                <span>
+                  {t('stock.addItem')} “{searchQ.trim()}”
+                </span>
+              </button>
             </div>
           )}
         </div>
@@ -397,6 +465,7 @@ export function PurchaseBillForm({ onSaved, compact = false }) {
       {err && <p className="text-[15px] font-semibold text-brand-600">⚠ {err}</p>}
 
       <SaveButton state={saveState}>{t('purchases.saveBill')}</SaveButton>
+    </form>
 
       <ItemPicker
         open={pickerOpen}
@@ -405,7 +474,82 @@ export function PurchaseBillForm({ onSaved, compact = false }) {
         onPick={addItem}
         excludeIds={[...inBillIds]}
         title={t('purchases.addItem')}
+        onAddNew={openQuickNewItem}
       />
-    </form>
+
+      <Sheet open={newItemOpen} onClose={() => setNewItemOpen(false)} title={t('stock.addItem')}>
+        <form onSubmit={saveQuickNewItem} className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label={t('common.nameEn')}>
+              <input
+                type="text"
+                value={newItemForm.nameEn}
+                onChange={(e) => setNewItemForm({ ...newItemForm, nameEn: e.target.value })}
+                className="input"
+                placeholder="Onion"
+              />
+            </Field>
+            <Field label={t('common.nameTa')}>
+              <input
+                type="text"
+                value={newItemForm.nameTa}
+                onChange={(e) => setNewItemForm({ ...newItemForm, nameTa: e.target.value })}
+                className="input"
+                placeholder="வெங்காயம்"
+              />
+            </Field>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <Field label={t('common.category')}>
+              <select
+                value={newItemForm.category}
+                onChange={(e) => setNewItemForm({ ...newItemForm, category: e.target.value })}
+                className="input"
+              >
+                {CATS.map((c) => (
+                  <option key={c} value={c}>
+                    {t(`categories.${c}`)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t('common.unit')}>
+              <select
+                value={newItemForm.unit}
+                onChange={(e) => setNewItemForm({ ...newItemForm, unit: e.target.value })}
+                className="input"
+              >
+                {UNITS.map((u) => (
+                  <option key={u} value={u}>
+                    {t(`units.${u}`)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t('common.price')}>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                value={newItemForm.lastPrice}
+                onChange={(e) => setNewItemForm({ ...newItemForm, lastPrice: e.target.value })}
+                className="input tabular"
+                placeholder="0"
+              />
+            </Field>
+          </div>
+
+          <PhotoCapture
+            value={newItemForm.photo}
+            onChange={(photo) => setNewItemForm({ ...newItemForm, photo })}
+          />
+
+          {newItemErr && <p className="text-[15px] font-semibold text-brand-600">⚠ {newItemErr}</p>}
+
+          <SaveButton state={newItemSaveState}>{t('stock.createAndAdd')}</SaveButton>
+        </form>
+      </Sheet>
+    </>
   )
 }
