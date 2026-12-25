@@ -7,4 +7,5 @@ module.exports = {
   Entry: require('./Entry'),
   Attendance: require('./Attendance'),
   Notification: require('./Notification'),
+  ManagerMessage: require('./ManagerMessage'),
 };

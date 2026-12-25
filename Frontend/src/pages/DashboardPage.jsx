@@ -21,6 +21,7 @@ import { DateRangeBar } from '../components/DateRangeBar'
 import { PurchaseBillForm } from '../components/PurchaseBill'
 import { WasteForm } from '../components/WasteForm'
 import DashboardDishCard from '../components/DashboardDishCard'
+import DashboardMessages from '../components/DashboardMessages'
 import {
   Container,
   CountUp,
@@ -127,6 +128,8 @@ export default function DashboardPage() {
 
           <DashboardDishCard />
         </div>
+
+        <DashboardMessages />
 
         {/* Top KPI cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

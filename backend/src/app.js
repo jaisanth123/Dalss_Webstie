@@ -75,6 +75,7 @@ function createApp() {
   app.use('/api/entries', require('./routes/entries'));
   app.use('/api/reports', require('./routes/reports'));
   app.use('/api/attendance', require('./routes/attendance'));
+  app.use('/api/messages', require('./routes/messages'));
   app.use('/api', notFoundApi);
 
   // Production: serve the built frontend with SPA fallback.

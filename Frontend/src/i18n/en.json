@@ -354,6 +354,42 @@
     "saved": "Attendance saved",
     "noStaff": "No active staff members found"
   },
+  "managerMessages": {
+    "managerTitle": "Staff instructions",
+    "inboxTitle": "Messages from manager",
+    "newMessage": "New instruction",
+    "recipient": "Send to staff member",
+    "chooseRecipient": "Choose a staff member",
+    "categoryLabel": "Message category",
+    "title": "Title",
+    "instruction": "Instruction",
+    "send": "Send message",
+    "sent": "Message sent",
+    "deleted": "Message deleted",
+    "deleteMessage": "Delete",
+    "confirmDelete": "Confirm delete",
+    "sentMessages": "Sent instructions",
+    "inbox": "Your messages",
+    "noMessages": "No messages yet",
+    "noStaff": "No active staff members available",
+    "recipientName": "To {{name}}",
+    "senderName": "From {{name}}",
+    "popupTitle": "New instruction from {{name}}",
+    "markViewed": "Mark viewed",
+    "markDone": "Mark done",
+    "loading": "Loading messages...",
+    "status": {
+      "pending": "New",
+      "in_progress": "In Progress",
+      "done": "Done"
+    },
+    "category": {
+      "general": "General",
+      "task": "Task",
+      "reminder": "Reminder",
+      "urgent": "Urgent"
+    }
+  },
   "sync": {
     "waiting": "{{count}} waiting to sync",
     "offline": "Offline",
