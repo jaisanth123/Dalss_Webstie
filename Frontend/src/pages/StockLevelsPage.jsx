@@ -8,7 +8,6 @@ import {
   Package,
   Pencil,
   Plus,
-  RefreshCw,
   Search,
   ShoppingBasket,
   Trash2,
@@ -17,6 +16,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { HeaderTabAction } from '../components/Navbar'
+import { PhotoCapture } from '../components/PhotoCapture'
 import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
 import { del, get, post, put } from '../lib/api'
@@ -1039,20 +1039,13 @@ export default function StockLevelsPage() {
             </div>
           )}
 
-          {editItem && editItem !== 'new' && (
-            <div className="flex items-center gap-3">
-              <Pic src={form.photo} size="md" />
-              <button
-                type="button"
-                onClick={refetchImage}
-                disabled={fetchingPhoto}
-                className="btn-soft min-h-9 px-3 text-[14px]"
-              >
-                <RefreshCw className={`size-4 ${fetchingPhoto ? 'animate-spin' : ''}`} />
-                {t('stock.refetchPhoto')}
-              </button>
-            </div>
-          )}
+          <PhotoCapture
+            value={form.photo}
+            onChange={(photo) => setForm({ ...form, photo, refreshPhoto: false })}
+            onRefetch={refetchImage}
+            refetching={fetchingPhoto}
+            showRefetch={Boolean(editItem && editItem !== 'new')}
+          />
 
           {formErr && <p className="text-[15px] font-semibold text-brand-600">⚠ {formErr}</p>}
 

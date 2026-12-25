@@ -37,7 +37,7 @@ function createApp() {
   );
   app.use(compression());
   if (env.NODE_ENV !== 'test') app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '5mb' }));
 
   // Serve locally cached food images (fetched once and saved on disk).
   fs.mkdirSync(FOOD_IMAGES_DIR, { recursive: true });

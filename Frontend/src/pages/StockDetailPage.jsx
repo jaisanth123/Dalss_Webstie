@@ -7,7 +7,6 @@ import {
   ClipboardCheck,
   History,
   Pencil,
-  RefreshCw,
   ShoppingBasket,
   Trash2,
   UtensilsCrossed,
@@ -20,6 +19,7 @@ import { del, get, post, put } from '../lib/api'
 import { addDays, fmtDay, fmtMoney, fmtNum, fmtTime, isoDay, isUrl, round, splitPacks, stepFor } from '../lib/format'
 import { useFetch, useName, useSaveState } from '../lib/hooks'
 import { DateRangeBar } from '../components/DateRangeBar'
+import { PhotoCapture } from '../components/PhotoCapture'
 import {
   Container,
   Empty,
@@ -951,18 +951,13 @@ export default function StockDetailPage() {
               </div>
             )}
 
-            <div className="flex items-center gap-3">
-              <Pic src={form.photo} size="md" />
-              <button
-                type="button"
-                onClick={refetchImage}
-                disabled={fetchingPhoto}
-                className="btn-soft min-h-9 px-3 text-[14px]"
-              >
-                <RefreshCw className={`size-4 ${fetchingPhoto ? 'animate-spin' : ''}`} />
-                {t('stock.refetchPhoto')}
-              </button>
-            </div>
+            <PhotoCapture
+              value={form.photo}
+              onChange={(photo) => setForm({ ...form, photo, refreshPhoto: false })}
+              onRefetch={refetchImage}
+              refetching={fetchingPhoto}
+              showRefetch
+            />
 
             {formErr && <p className="text-[15px] font-semibold text-brand-600">⚠ {formErr}</p>}
 

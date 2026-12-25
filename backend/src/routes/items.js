@@ -46,7 +46,10 @@ function readItemBody(body, creating) {
   if (body.packUnit !== undefined) data.packUnit = str(body.packUnit, 'packUnit', { max: 30 }) || '';
   const packSize = num(body.packSize, 'packSize', { min: 0, max: 1e5 });
   if (packSize !== undefined) data.packSize = Math.round(packSize);
-  if (body.photo !== undefined) data.photo = str(body.photo, 'photo', { max: 2000 }) || '';
+  if (body.photo !== undefined) {
+    const isDataImg = typeof body.photo === 'string' && body.photo.trim().startsWith('data:image/');
+    data.photo = str(body.photo, 'photo', { max: isDataImg ? 4_000_000 : 2000 }) || '';
+  }
   const active = bool(body.active);
   if (active !== undefined) data.active = active;
   return data;

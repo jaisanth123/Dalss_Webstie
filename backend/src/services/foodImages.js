@@ -40,6 +40,32 @@ function isHttpUrl(str) {
   return typeof str === 'string' && /^https?:\/\//i.test(str.trim());
 }
 
+function isDataImageUrl(str) {
+  return typeof str === 'string' && /^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(str.trim());
+}
+
+function saveDataUrlImage(dataUrl, slug) {
+  ensureDir();
+  const match = dataUrl.trim().match(/^data:(image\/(?:jpeg|jpg|png|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i);
+  if (!match) throw new Error('Invalid image data');
+  const mime = match[1].toLowerCase();
+  const ext = ALLOWED_MIMES.get(mime) || '.jpg';
+  const buf = Buffer.from(match[2].replace(/\s+/g, ''), 'base64');
+  if (buf.length < 200 || buf.length > 5 * 1024 * 1024) {
+    throw new Error(`Invalid uploaded image size (${buf.length} bytes)`);
+  }
+  const saveSlug = `${slug}-u${crypto.randomBytes(2).toString('hex')}`;
+  const filename = `${saveSlug}${ext}`;
+  for (const file of fs.readdirSync(FOOD_IMAGES_DIR)) {
+    if (file === filename) continue;
+    if (file.startsWith(`${slug}.`) || file.startsWith(`${slug}-v`) || file.startsWith(`${slug}-u`)) {
+      try { fs.unlinkSync(path.join(FOOD_IMAGES_DIR, file)); } catch { /* ignore */ }
+    }
+  }
+  fs.writeFileSync(path.join(FOOD_IMAGES_DIR, filename), buf);
+  return `${PUBLIC_URL_PREFIX}/${filename}`;
+}
+
 /** Check if an image for this slug is already saved on disk. */
 function findExistingLocalImage(slug) {
   ensureDir();
@@ -330,6 +356,15 @@ async function resolveFoodPhoto({ nameEn, photo, kind = 'item', force = false })
 
   if (!force && isLocalFoodImage(trimmed)) {
     return trimmed;
+  }
+
+  if (isDataImageUrl(trimmed)) {
+    try {
+      return saveDataUrlImage(trimmed, slugify(nameEn));
+    } catch (err) {
+      console.warn(`[foodImages] could not save uploaded image for "${nameEn}": ${err.message}`);
+      return '';
+    }
   }
 
   if (isHttpUrl(trimmed)) {
