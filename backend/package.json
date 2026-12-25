@@ -9,6 +9,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "dev:mem": "node src/devMem.js",
+    "test": "node --test",
     "seed": "node src/seed/run.js",
     "fetch-images": "node src/seed/fetchImages.js --db"
   },
@@ -25,7 +26,8 @@
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.6",
-    "morgan": "^1.12.1"
+    "morgan": "^1.12.1",
+    "nodemailer": "^11.1.0"
   },
   "devDependencies": {
     "mongodb-memory-server": "^12.1.0"

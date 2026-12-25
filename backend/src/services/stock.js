@@ -6,6 +6,7 @@ const { runAtomic, state: dbState } = require('../config/db');
 const env = require('../config/env');
 const { isId, num, str } = require('../middleware/validate');
 const { HttpError, badRequest, notFound, forbidden, round2, round3 } = require('../utils/errors');
+const { queueLowStockTransitions } = require('./emailNotifications');
 
 const SIGN = { purchase: 1, usage: -1, dish: -1, wastage: -1, adjustment: 1 };
 
@@ -24,6 +25,14 @@ function buildWarnings(items) {
     }));
 }
 
+async function queueStockAlerts(beforeItems, afterItems, sourceKey) {
+  try {
+    await queueLowStockTransitions(beforeItems, afterItems, sourceKey);
+  } catch (err) {
+    console.warn(`[email] could not queue low-stock alert for ${sourceKey}: ${err.name || 'error'}`);
+  }
+}
+
 function isDupKey(err) {
   return err && (err.code === 11000 || (err.errorResponse && err.errorResponse.code === 11000));
 }
@@ -34,12 +43,15 @@ function isDupKey(err) {
  */
 async function applyIncrements(changes, session) {
   const applied = [];
+  const beforeById = new Map();
   try {
     for (const c of changes) {
       const update = { $inc: { stock: c.delta } };
       if (c.set) update.$set = c.set;
-      const it = await Item.findByIdAndUpdate(c.item, update, { returnDocument: 'after', session });
-      if (!it) throw notFound('Item not found');
+      const before = await Item.findByIdAndUpdate(c.item, update, { returnDocument: 'before', session });
+      if (!before) throw notFound('Item not found');
+      const key = String(before._id);
+      if (!beforeById.has(key)) beforeById.set(key, before.toObject());
       applied.push(c);
     }
   } catch (err) {
@@ -60,7 +72,7 @@ async function applyIncrements(changes, session) {
       it.stock = r;
     }
   }
-  return items;
+  return { items, beforeItems: [...beforeById.values()] };
 }
 
 /** Parse and validate the POST /api/entries body into a ready-to-save entry document. */
@@ -181,14 +193,14 @@ async function createEntry(user, body) {
   try {
     result = await runAtomic(async (session) => {
       const [entry] = await Entry.create([doc], { session });
-      let items;
+      let updated;
       try {
-        items = await applyIncrements(changesFor(doc.lines, doc.type), session);
+        updated = await applyIncrements(changesFor(doc.lines, doc.type), session);
       } catch (err) {
         if (!session) await Entry.deleteOne({ _id: entry._id }).catch(() => {});
         throw err;
       }
-      return { entryId: entry._id, items };
+      return { entryId: entry._id, ...updated };
     });
   } catch (err) {
     if (isDupKey(err)) {
@@ -200,6 +212,7 @@ async function createEntry(user, body) {
   }
 
   const entry = await loadEntry(result.entryId);
+  await queueStockAlerts(result.beforeItems, result.items, `entry:${result.entryId}`);
   return { status: 201, body: { entry, items: result.items, warnings: buildWarnings(result.items) } };
 }
 
@@ -239,7 +252,7 @@ async function undoEntry(user, entryId) {
             );
           }
         }
-        return Item.find({ _id: { $in: updated.map((i) => i._id) } }).session(session || null);
+        updated.items = await Item.find({ _id: { $in: updated.items.map((i) => i._id) } }).session(session || null);
       }
       return updated;
     } catch (err) {
@@ -250,7 +263,8 @@ async function undoEntry(user, entryId) {
     }
   });
 
-  return { entry: await loadEntry(entry._id), items, warnings: buildWarnings(items) };
+  await queueStockAlerts(items.beforeItems, items.items, `undo:${entry._id}`);
+  return { entry: await loadEntry(entry._id), items: items.items, warnings: buildWarnings(items.items) };
 }
 
 /** POST /api/items/:id/count { count, note } — physical count correction. */
@@ -290,7 +304,7 @@ async function countItem(user, itemId, body) {
         ],
         { session }
       );
-      return { entryId: entry._id };
+      return { entryId: entry._id, beforeItem: before.toObject() };
     } catch (err) {
       if (!session) await Item.updateOne({ _id: itemId, stock: count }, { $set: { stock: before.stock } }).catch(() => {});
       throw err;
@@ -298,6 +312,7 @@ async function countItem(user, itemId, body) {
   });
 
   const item = await Item.findById(itemId);
+  await queueStockAlerts([out.beforeItem], [item], `count:${out.entryId}`);
   return { item, entry: await loadEntry(out.entryId) };
 }
 

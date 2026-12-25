@@ -6,4 +6,5 @@ module.exports = {
   Dish: require('./Dish'),
   Entry: require('./Entry'),
   Attendance: require('./Attendance'),
+  Notification: require('./Notification'),
 };

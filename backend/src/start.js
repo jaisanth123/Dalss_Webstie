@@ -4,6 +4,7 @@ const env = require('./config/env');
 const { connectDB } = require('./config/db');
 const { createApp } = require('./app');
 const { migrateEmojiPhotosInDb } = require('./services/foodImages');
+const { startEmailNotifications } = require('./services/emailNotifications');
 
 /**
  * Start HTTP server and connect to MongoDB.
@@ -12,6 +13,7 @@ const { migrateEmojiPhotosInDb } = require('./services/foodImages');
 async function start({ uri = env.MONGODB_URI, port = env.PORT, afterConnect } = {}) {
   require('./models');
   const app = createApp();
+  let stopEmailNotifications = () => {};
 
   const server = await new Promise((resolve, reject) => {
     const s = app.listen(port, () => resolve(s));
@@ -38,6 +40,7 @@ async function start({ uri = env.MONGODB_URI, port = env.PORT, afterConnect } = 
           { 'name.en': /^eggs$/i, $or: [{ packSize: { $exists: false } }, { packSize: 0 }] },
           { $set: { packUnit: 'rack', packSize: 30 } }
         ).catch(() => {});
+        stopEmailNotifications = startEmailNotifications();
       } catch (err) {
         const wait = Math.min(30, attempt * 5);
         console.error(`[db] connection failed: ${err.message}. Retrying in ${wait}s...`);
@@ -49,6 +52,7 @@ async function start({ uri = env.MONGODB_URI, port = env.PORT, afterConnect } = 
 
   const shutdown = async (signal) => {
     console.log(`[server] ${signal} received, shutting down`);
+    stopEmailNotifications();
     server.close();
     await mongoose.disconnect().catch(() => {});
     process.exit(0);

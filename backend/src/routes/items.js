@@ -6,6 +6,7 @@ const { requireBody, validateId, num, str, bool } = require('../middleware/valid
 const { asyncHandler, badRequest, notFound } = require('../utils/errors');
 const { countItem } = require('../services/stock');
 const { resolveFoodPhoto } = require('../services/foodImages');
+const { queueLowStockTransitions } = require('../services/emailNotifications');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -87,6 +88,9 @@ router.post(
       kind: 'item',
     });
     const item = await Item.create(data);
+    await queueLowStockTransitions([], [item], `item-created:${item._id}`).catch((err) => {
+      console.warn(`[email] could not queue low-stock alert for item ${item._id}: ${err.name || 'error'}`);
+    });
     res.status(201).json(item);
   })
 );
@@ -117,8 +121,13 @@ router.put(
         force: refreshPhoto,
       });
     }
-    const item = await Item.findByIdAndUpdate(req.params.id, { $set: data }, { returnDocument: 'after', runValidators: true });
+    const before = await Item.findByIdAndUpdate(req.params.id, { $set: data }, { returnDocument: 'before', runValidators: true });
+    if (!before) throw notFound('Item not found');
+    const item = await Item.findById(req.params.id);
     if (!item) throw notFound('Item not found');
+    await queueLowStockTransitions([before], [item], `item-updated:${item._id}:${item.updatedAt.getTime()}`).catch((err) => {
+      console.warn(`[email] could not queue low-stock alert for item ${item._id}: ${err.name || 'error'}`);
+    });
     res.json(item);
   })
 );

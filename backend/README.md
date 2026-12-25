@@ -13,6 +13,8 @@ npm run seed        # loads demo staff, items, suppliers, dishes & 10-day histor
 npm run dev         # starts API on http://localhost:5000
 ```
 
+Low-stock emails are optional. Set `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS`, and `MAIL_FROM` for your SMTP provider, plus `LOW_STOCK_EMAIL_TO` for the manager. `LOW_STOCK_DIGEST_TIME` controls the daily summary time in IST (default `09:00`). Keep SMTP credentials private and never commit `.env`.
+
 ## Instant demo (no MongoDB installed)
 
 ```bash
