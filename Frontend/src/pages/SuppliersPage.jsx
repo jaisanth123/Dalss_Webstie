@@ -4,6 +4,7 @@ import { Pencil, Phone, Plus, Trash2, TrendingUp, Truck } from 'lucide-react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
+import { HeaderTabAction } from '../components/Navbar'
 import { del, get, post, put } from '../lib/api'
 import { fmtDate, fmtMoney, fmtNum, fmtShortDay } from '../lib/format'
 import { useFetch, useName, usePrefersReducedMotion, useSaveState } from '../lib/hooks'
@@ -92,12 +93,19 @@ export default function SuppliersPage() {
 
   return (
     <Page accent="report">
+      <HeaderTabAction>
+        <button type="button" onClick={openNew} data-accent="report" className="btn-accent min-h-9 px-3.5 text-[14px]">
+          <Plus className="size-4" />
+          {t('suppliers.addSupplier')}
+        </button>
+      </HeaderTabAction>
+
       <PageHeader
         icon={Truck}
         title={t('suppliers.title')}
         subtitle={t('suppliers.subtitle')}
         actions={
-          <button type="button" onClick={openNew} className="btn-accent">
+          <button type="button" onClick={openNew} className="btn-accent lg:hidden">
             <Plus className="size-5" />
             {t('suppliers.addSupplier')}
           </button>

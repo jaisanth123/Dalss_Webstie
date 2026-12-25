@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   AlertTriangle,
@@ -9,6 +9,7 @@ import {
   IndianRupee,
   LayoutDashboard,
   Package,
+  ShoppingBasket,
   Trash2,
 } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -17,6 +18,7 @@ import { get } from '../lib/api'
 import { addDays, fmtMoney, fmtNum, fmtShortDay, fmtTime, isoDay } from '../lib/format'
 import { useFetch, useName, usePrefersReducedMotion } from '../lib/hooks'
 import { DateRangeBar } from '../components/DateRangeBar'
+import { PurchaseBillForm } from '../components/PurchaseBill'
 import {
   Container,
   CountUp,
@@ -24,16 +26,19 @@ import {
   PageHeader,
   Pic,
   SectionTitle,
+  Sheet,
   Skeleton,
   SkeletonList,
 } from '../components/ui'
 
 export default function DashboardPage() {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const { version } = useData()
   const nameOf = useName()
   const reduce = usePrefersReducedMotion()
 
+  const [billOpen, setBillOpen] = useState(false)
   const [range, setRange] = useState(() => ({
     preset: 'd7',
     from: isoDay(addDays(new Date(), -6)),
@@ -53,6 +58,14 @@ export default function DashboardPage() {
   const lowStock = data?.lowStock || []
   const recent = data?.recent || []
 
+  const openBill = () => {
+    if (window.matchMedia('(min-width: 640px)').matches) {
+      setBillOpen(true)
+    } else {
+      navigate('/purchases')
+    }
+  }
+
   return (
     <Page accent="report">
       <PageHeader
@@ -63,6 +76,27 @@ export default function DashboardPage() {
       />
 
       <Container className="space-y-6">
+        {/* Quick action stats card above the KPI row */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <button
+            type="button"
+            onClick={openBill}
+            className="card card-lift group relative overflow-hidden border-saffron-300 bg-gradient-to-br from-saffron-50/90 via-white to-white p-5 text-left hover:border-saffron-500"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[15px] font-semibold text-saffron-800">{t('purchases.takeBill')}</span>
+              <span className="grid size-10 place-items-center rounded-xl bg-saffron-500 text-white shadow-xs transition-transform duration-200 group-hover:scale-105">
+                <ShoppingBasket className="size-5" />
+              </span>
+            </div>
+            <p className="mt-2 text-[22px] font-extrabold tracking-tight text-ink">{t('purchases.newBill')}</p>
+            <p className="mt-1 line-clamp-1 text-[13px] text-stone-600">{t('purchases.takeBillHint')}</p>
+            <span className="mt-3 inline-flex items-center gap-1 text-[14px] font-bold text-saffron-700 group-hover:translate-x-0.5 transition-transform">
+              + {t('purchases.newBill')} <ArrowRight className="size-4" />
+            </span>
+          </button>
+        </div>
+
         {/* Top KPI cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {loading && !data ? (
@@ -282,6 +316,12 @@ export default function DashboardPage() {
           )}
         </section>
       </Container>
+
+      <Sheet open={billOpen} onClose={() => setBillOpen(false)} title={t('purchases.newBill')} wide>
+        <div data-accent="purchase">
+          <PurchaseBillForm compact onSaved={() => setBillOpen(false)} />
+        </div>
+      </Sheet>
     </Page>
   )
 }

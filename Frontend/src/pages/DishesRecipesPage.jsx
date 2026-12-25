@@ -6,6 +6,7 @@ import { useToast } from '../context/ToastContext'
 import { del, post, put } from '../lib/api'
 import { fmtMoney, fmtNum, round } from '../lib/format'
 import { useName, useSaveState } from '../lib/hooks'
+import { HeaderTabAction } from '../components/Navbar'
 import { ItemPicker } from '../components/ItemPicker'
 import { Container, Empty, Field, Page, PageHeader, Pic, SaveButton, Sheet, SkeletonList } from '../components/ui'
 
@@ -21,6 +22,8 @@ export default function DishesRecipesPage() {
   const [nameTa, setNameTa] = useState('')
   const [photo, setPhoto] = useState('')
   const [refreshPhoto, setRefreshPhoto] = useState(false)
+  const [fetchingPhoto, setFetchingPhoto] = useState(false)
+  const [photoVariant, setPhotoVariant] = useState(0)
   const [recipe, setRecipe] = useState([]) // [{ item: Item, qty }]
   const [pickerOpen, setPickerOpen] = useState(false)
   const [err, setErr] = useState('')
@@ -34,6 +37,7 @@ export default function DishesRecipesPage() {
     setNameTa('')
     setPhoto('')
     setRefreshPhoto(false)
+    setPhotoVariant(0)
     setRecipe([])
     setErr('')
     setConfirmDel(false)
@@ -45,6 +49,7 @@ export default function DishesRecipesPage() {
     setNameTa(d.name?.ta || '')
     setPhoto(d.photo || '')
     setRefreshPhoto(false)
+    setPhotoVariant(0)
     setRecipe(
       (d.recipe || []).map((r) => ({
         item: itemById.get(r.item?._id || r.item) || r.item,
@@ -53,6 +58,27 @@ export default function DishesRecipesPage() {
     )
     setErr('')
     setConfirmDel(false)
+  }
+
+  const refetchImage = async () => {
+    const query = (nameEn || nameTa).trim()
+    if (!query || fetchingPhoto) return
+    const nextVariant = photoVariant + 1
+    setPhotoVariant(nextVariant)
+    setFetchingPhoto(true)
+    try {
+      const res = await post('/items/fetch-photo', { nameEn: query, kind: 'dish', variant: nextVariant })
+      if (res?.photo) {
+        setPhoto(res.photo)
+        setRefreshPhoto(false)
+      } else {
+        toast.error(t('errors.generic'))
+      }
+    } catch (ex) {
+      toast.error(ex?.message || t('errors.generic'))
+    } finally {
+      setFetchingPhoto(false)
+    }
   }
 
   const addIngredient = (item) => {
@@ -68,14 +94,14 @@ export default function DishesRecipesPage() {
 
   const handleSave = async (e) => {
     e.preventDefault()
-    if (!nameEn.trim() || !nameTa.trim()) return setErr(t('stock.nameRequired'))
+    if (!nameEn.trim() && !nameTa.trim()) return setErr(t('stock.nameRequired'))
     const cleanRecipe = recipe
       .filter((r) => r.item && Number(r.qty) > 0)
       .map((r) => ({ item: r.item._id || r.item, qty: Number(r.qty) }))
 
     const payload = {
       name: { en: nameEn.trim(), ta: nameTa.trim() },
-      photo: photo.trim(),
+      ...(photo ? { photo } : {}),
       ...(refreshPhoto ? { refreshPhoto: true } : {}),
       recipe: cleanRecipe,
     }
@@ -112,12 +138,19 @@ export default function DishesRecipesPage() {
 
   return (
     <Page accent="core">
+      <HeaderTabAction>
+        <button type="button" onClick={openNew} className="btn-accent min-h-9 px-3.5 text-[14px]">
+          <Plus className="size-4" />
+          {t('recipes.addDish')}
+        </button>
+      </HeaderTabAction>
+
       <PageHeader
         icon={BookOpen}
         title={t('recipes.title')}
         subtitle={t('recipes.subtitle')}
         actions={
-          <button type="button" onClick={openNew} className="btn-accent">
+          <button type="button" onClick={openNew} className="btn-accent lg:hidden">
             <Plus className="size-5" />
             {t('recipes.addDish')}
           </button>
@@ -202,38 +235,20 @@ export default function DishesRecipesPage() {
             </Field>
           </div>
 
-          <div>
-            <span className="label">{t('stock.pickPhoto')}</span>
+          {editing && editing !== 'new' && (
             <div className="flex items-center gap-3">
               <Pic src={photo} size="md" />
-              <div className="min-w-0 flex-1 space-y-2">
-                <input
-                  type="text"
-                  value={photo}
-                  onChange={(e) => {
-                    setPhoto(e.target.value)
-                    setRefreshPhoto(false)
-                  }}
-                  className="input"
-                  placeholder={t('stock.photoUrlPlaceholder')}
-                />
-                {editing && editing !== 'new' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPhoto('')
-                      setRefreshPhoto(true)
-                    }}
-                    className="btn-soft min-h-9 px-3 text-[14px]"
-                  >
-                    <RefreshCw className="size-4" />
-                    {t('stock.refetchPhoto')}
-                  </button>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={refetchImage}
+                disabled={fetchingPhoto}
+                className="btn-soft min-h-9 px-3 text-[14px]"
+              >
+                <RefreshCw className={`size-4 ${fetchingPhoto ? 'animate-spin' : ''}`} />
+                {t('stock.refetchPhoto')}
+              </button>
             </div>
-            <p className="mt-1.5 text-[14px] text-stone-500">{t('stock.photoAutoHint')}</p>
-          </div>
+          )}
 
           <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
             <div className="mb-3 flex items-center justify-between gap-2">

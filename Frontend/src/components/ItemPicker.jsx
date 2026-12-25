@@ -1,12 +1,30 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Search, X } from 'lucide-react'
-import { fmtNum } from '../lib/format'
+import { Search, UtensilsCrossed, X } from 'lucide-react'
+import { fmtNum, isUrl } from '../lib/format'
 import { useName } from '../lib/hooks'
-import { Empty, LowPill, Pic, Sheet, Tabs } from './ui'
+import { Empty, LowPill, Sheet, Tabs } from './ui'
 
 const CATS = ['all', 'meat', 'vegetables', 'groceries', 'dairy']
 const CAT_ICON = { all: '✨', meat: '🍗', vegetables: '🥬', groceries: '🌾', dairy: '🥛' }
+
+function PickerImage({ src, alt }) {
+  const [failedSrc, setFailedSrc] = useState(null)
+  const valid = Boolean(src) && (isUrl(src) || src.startsWith('/')) && failedSrc !== src
+  return valid ? (
+    <img
+      src={src}
+      alt={alt || ''}
+      loading="lazy"
+      onError={() => setFailedSrc(src)}
+      className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+    />
+  ) : (
+    <div className="grid size-full place-items-center bg-stone-100 text-stone-300">
+      <UtensilsCrossed className="size-9" />
+    </div>
+  )
+}
 
 /** Visual pick-list of master items — cooks pick by picture, never type names */
 export function ItemPicker({ open, onClose, items, onPick, title, excludeIds = [] }) {
@@ -60,7 +78,7 @@ export function ItemPicker({ open, onClose, items, onPick, title, excludeIds = [
         {filtered.length === 0 ? (
           <Empty icon={Search}>{t('common.noResults')}</Empty>
         ) : (
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {filtered.map((it) => {
               const inBill = excluded.has(it._id)
               return (
@@ -71,17 +89,23 @@ export function ItemPicker({ open, onClose, items, onPick, title, excludeIds = [
                     onPick(it)
                     onClose()
                   }}
-                  className={`card card-lift flex flex-col items-center gap-2 p-3.5 text-center ${
-                    inBill ? 'border-(--accent) bg-(--accent-soft)/50' : ''
+                  className={`card card-lift group flex flex-col overflow-hidden text-left ${
+                    inBill ? 'border-(--accent) ring-1 ring-(--accent)/30' : ''
                   }`}
                 >
-                  <Pic src={it.photo} size="md" />
-                  <span className="line-clamp-2 text-[17px] font-bold leading-snug text-ink">{nameOf(it.name)}</span>
-                  <div className="flex flex-wrap items-center justify-center gap-1.5 text-[14px] text-stone-500 tabular">
-                    <span>
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-stone-100">
+                    <PickerImage src={it.photo} alt={nameOf(it.name)} />
+                    {it.low && (
+                      <span className="absolute right-2 top-2">
+                        <LowPill />
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-1 flex-col gap-0.5 p-2.5">
+                    <span className="line-clamp-2 text-[15px] font-bold leading-snug text-ink">{nameOf(it.name)}</span>
+                    <span className="text-[13px] font-medium text-stone-500 tabular">
                       {fmtNum(it.stock)} {t(`units.${it.unit}`)}
                     </span>
-                    {it.low && <LowPill />}
                   </div>
                 </button>
               )

@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { HeaderTabAction } from '../components/Navbar'
 import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
 import { del, get, post, put } from '../lib/api'
@@ -27,7 +28,6 @@ import {
   Field,
   LowPill,
   Page,
-  PageHeader,
   Pic,
   SaveButton,
   Sheet,
@@ -51,6 +51,65 @@ const BLANK_ITEM = {
   packSize: 0,
   photo: '',
   refreshPhoto: false,
+}
+
+const normName = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+function editDist(a, b) {
+  if (a === b) return 0
+  if (!a.length) return b.length
+  if (!b.length) return a.length
+  const prev = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    let diag = prev[0]
+    prev[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const next = prev[j]
+      prev[j] = a[i - 1] === b[j - 1] ? diag : 1 + Math.min(diag, prev[j], prev[j - 1])
+      diag = next
+    }
+  }
+  return prev[b.length]
+}
+
+function matchStockItem(qEn, qTa, item) {
+  const iEn = normName(item.name?.en)
+  const iTa = normName(item.name?.ta)
+
+  if ((qEn && iEn && qEn === iEn) || (qTa && iTa && qTa === iTa)) {
+    return { item, score: 100, exact: true }
+  }
+
+  let score = 0
+  if (qEn.length >= 2 && iEn) {
+    if (iEn.startsWith(qEn) || qEn.startsWith(iEn)) score = Math.max(score, 85)
+    else if (iEn.includes(qEn) || qEn.includes(iEn)) score = Math.max(score, 75)
+  }
+  if (qTa.length >= 2 && iTa) {
+    if (iTa.startsWith(qTa) || qTa.startsWith(iTa)) score = Math.max(score, 85)
+    else if (iTa.includes(qTa) || qTa.includes(iTa)) score = Math.max(score, 75)
+  }
+
+  if (score === 0 && qEn.length >= 3 && iEn) {
+    const qWords = qEn.split(' ').filter((w) => w.length >= 3)
+    const iWords = iEn.split(' ').filter((w) => w.length >= 3)
+    for (const qw of qWords) {
+      for (const iw of iWords) {
+        if (qw === iw || iw.includes(qw) || qw.includes(iw)) {
+          score = Math.max(score, 65)
+        } else if (qw.length >= 4 && iw.length >= 4 && editDist(qw, iw) <= (iw.length >= 6 ? 2 : 1)) {
+          score = Math.max(score, 55)
+        }
+      }
+    }
+  }
+
+  return score > 0 ? { item, score, exact: false } : null
 }
 
 function CardImage({ src, alt }) {
@@ -126,6 +185,8 @@ export default function StockLevelsPage() {
   const [form, setForm] = useState(BLANK_ITEM)
   const [formErr, setFormErr] = useState('')
   const [confirmDel, setConfirmDel] = useState(false)
+  const [fetchingPhoto, setFetchingPhoto] = useState(false)
+  const [photoVariant, setPhotoVariant] = useState(0)
 
   const countsByCat = useMemo(() => {
     const m = { groceries: 0, vegetables: 0, meat: 0, dairy: 0, low: 0 }
@@ -157,10 +218,27 @@ export default function StockLevelsPage() {
 
   const openNew = () => {
     setEditItem('new')
-    setForm({ ...BLANK_ITEM, category: cat })
+    setForm({ ...BLANK_ITEM, category: CATS.includes(cat) ? cat : 'vegetables' })
     setFormErr('')
     setConfirmDel(false)
+    setPhotoVariant(0)
   }
+
+  const similarItems = useMemo(() => {
+    if (!editItem) return []
+    const qEn = normName(form.nameEn)
+    const qTa = normName(form.nameTa)
+    if (qEn.length < 2 && qTa.length < 2) return []
+    const skipId = editItem !== 'new' ? editItem._id : null
+    return items
+      .filter((it) => it._id !== skipId)
+      .map((it) => matchStockItem(qEn, qTa, it))
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5)
+  }, [editItem, form.nameEn, form.nameTa, items])
+
+  const exactMatch = similarItems.find((m) => m.exact)?.item || null
 
   const openEdit = (it) => {
     setEditItem(it)
@@ -179,11 +257,35 @@ export default function StockLevelsPage() {
     })
     setFormErr('')
     setConfirmDel(false)
+    setPhotoVariant(0)
+  }
+
+  const refetchImage = async () => {
+    const query = (form.nameEn || form.nameTa).trim()
+    if (!query || fetchingPhoto) return
+    const nextVariant = photoVariant + 1
+    setPhotoVariant(nextVariant)
+    setFetchingPhoto(true)
+    try {
+      const res = await post('/items/fetch-photo', { nameEn: query, kind: 'item', variant: nextVariant })
+      if (res?.photo) {
+        setForm((prev) => ({ ...prev, photo: res.photo, refreshPhoto: false }))
+      } else {
+        toast.error(t('errors.generic'))
+      }
+    } catch (ex) {
+      toast.error(ex?.message || t('errors.generic'))
+    } finally {
+      setFetchingPhoto(false)
+    }
   }
 
   const saveItem = async (e) => {
     e.preventDefault()
-    if (!form.nameEn.trim() || !form.nameTa.trim()) return setFormErr(t('stock.nameRequired'))
+    if (!form.nameEn.trim() && !form.nameTa.trim()) return setFormErr(t('stock.nameRequired'))
+    if (editItem === 'new' && exactMatch) {
+      return setFormErr(t('stock.duplicateExists', { name: nameOf(exactMatch.name) }))
+    }
     const payload = {
       name: { en: form.nameEn.trim(), ta: form.nameTa.trim() },
       category: form.category,
@@ -191,7 +293,7 @@ export default function StockLevelsPage() {
       reorderLevel: Number(form.reorderLevel) || 0,
       lastPrice: Number(form.lastPrice) || 0,
       ...(isManager ? { packUnit: form.packUnit.trim(), packSize: Math.max(0, Math.round(Number(form.packSize) || 0)) } : {}),
-      photo: form.photo.trim(),
+      ...(form.photo ? { photo: form.photo } : {}),
       ...(form.refreshPhoto ? { refreshPhoto: true } : {}),
       ...(editItem === 'new' ? { stock: Number(form.stock) || 0 } : {}),
     }
@@ -316,17 +418,20 @@ export default function StockLevelsPage() {
 
   return (
     <Page accent="core">
-      <PageHeader
-        title={t('stock.title')}
-        actions={
+      <HeaderTabAction>
+        <button type="button" onClick={openNew} className="btn-accent min-h-9 px-3.5 text-[14px]">
+          <Plus className="size-4" />
+          {t('stock.addItem')}
+        </button>
+      </HeaderTabAction>
+
+      <Container className="space-y-5 pt-4 sm:pt-5">
+        <div className="flex justify-end lg:hidden">
           <button type="button" onClick={openNew} className="btn-accent min-h-9 px-3.5 text-[14px]">
             <Plus className="size-4" />
             {t('stock.addItem')}
           </button>
-        }
-      />
-
-      <Container className="space-y-5">
+        </div>
         {/* Category tabs + Low-only toggle + Search */}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
@@ -376,7 +481,7 @@ export default function StockLevelsPage() {
 
         {/* Prominent-image square cards grid — clicking a card opens /stock/:id */}
         {!loaded ? (
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {Array.from({ length: 10 }).map((_, i) => (
               <div key={i} className="card overflow-hidden">
                 <Skeleton className="aspect-[4/3] w-full rounded-none" />
@@ -391,9 +496,7 @@ export default function StockLevelsPage() {
         ) : filtered.length === 0 ? (
           <Empty icon={Package}>{t('common.noResults')}</Empty>
         ) : (
-          <div className="space-y-2">
-            <p className="text-[13px] font-medium text-stone-500">{t('stock.tapCardHint')}</p>
-            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
               {filtered.map((it) => {
                 const unitLabel = t(`units.${it.unit}`)
                 const isEditingPrice = priceEditId === it._id
@@ -550,7 +653,6 @@ export default function StockLevelsPage() {
                   </div>
                 )
               })}
-            </div>
           </div>
         )}
       </Container>
@@ -798,6 +900,56 @@ export default function StockLevelsPage() {
             </Field>
           </div>
 
+          {similarItems.length > 0 && (
+            <div
+              className={`space-y-2 rounded-xl border p-3 ${
+                exactMatch ? 'border-rose-200 bg-rose-50/70' : 'border-amber-200 bg-amber-50/70'
+              }`}
+            >
+              <div
+                className={`flex items-center gap-2 text-[14px] font-bold ${
+                  exactMatch ? 'text-rose-800' : 'text-amber-900'
+                }`}
+              >
+                <AlertTriangle className="size-4 shrink-0" />
+                <span>{exactMatch ? t('stock.exactMatchTitle') : t('stock.similarMatchTitle')}</span>
+              </div>
+              <div className="space-y-1.5">
+                {similarItems.map(({ item: it, exact }) => {
+                  const unitLbl = t(`units.${it.unit}`)
+                  const subName = it.name?.en && it.name?.ta && it.name.en !== it.name.ta
+                    ? `${it.name.en} · ${it.name.ta}`
+                    : nameOf(it.name)
+                  return (
+                    <div
+                      key={it._id}
+                      className={`flex items-center gap-2.5 rounded-lg border bg-white p-2 ${
+                        exact ? 'border-rose-200' : 'border-stone-200/80'
+                      }`}
+                    >
+                      <Pic src={it.photo} size="sm" />
+                      <div className="min-w-0 flex-1 leading-tight">
+                        <p className="truncate text-[14px] font-semibold text-ink">{subName}</p>
+                        <p className="truncate text-[12px] text-stone-500">
+                          {t(`categories.${it.category}`)} · {fmtNum(it.stock)} {unitLbl}
+                          {it.lastPrice > 0 ? ` · ${fmtMoney(it.lastPrice)}` : ''}
+                          {it.packUnit && it.packSize > 0 ? ` · ${it.packSize}/${it.packUnit}` : ''}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openEdit(it)}
+                        className="btn-ghost min-h-8 shrink-0 px-2.5 text-[13px]"
+                      >
+                        {t('stock.editExisting')}
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('common.category')}>
               <select
@@ -887,32 +1039,20 @@ export default function StockLevelsPage() {
             </div>
           )}
 
-          <div>
-            <span className="label">{t('stock.pickPhoto')}</span>
+          {editItem && editItem !== 'new' && (
             <div className="flex items-center gap-3">
               <Pic src={form.photo} size="md" />
-              <div className="min-w-0 flex-1 space-y-2">
-                <input
-                  type="text"
-                  value={form.photo}
-                  onChange={(e) => setForm({ ...form, photo: e.target.value, refreshPhoto: false })}
-                  className="input"
-                  placeholder={t('stock.photoUrlPlaceholder')}
-                />
-                {editItem && editItem !== 'new' && (
-                  <button
-                    type="button"
-                    onClick={() => setForm({ ...form, photo: '', refreshPhoto: true })}
-                    className="btn-soft min-h-9 px-3 text-[14px]"
-                  >
-                    <RefreshCw className="size-4" />
-                    {t('stock.refetchPhoto')}
-                  </button>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={refetchImage}
+                disabled={fetchingPhoto}
+                className="btn-soft min-h-9 px-3 text-[14px]"
+              >
+                <RefreshCw className={`size-4 ${fetchingPhoto ? 'animate-spin' : ''}`} />
+                {t('stock.refetchPhoto')}
+              </button>
             </div>
-            <p className="mt-1.5 text-[14px] text-stone-500">{t('stock.photoAutoHint')}</p>
-          </div>
+          )}
 
           {formErr && <p className="text-[15px] font-semibold text-brand-600">⚠ {formErr}</p>}
 

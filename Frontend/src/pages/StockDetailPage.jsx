@@ -97,6 +97,8 @@ export default function StockDetailPage() {
   const [form, setForm] = useState(null)
   const [formErr, setFormErr] = useState('')
   const [confirmDel, setConfirmDel] = useState(false)
+  const [fetchingPhoto, setFetchingPhoto] = useState(false)
+  const [photoVariant, setPhotoVariant] = useState(0)
 
   const { data: item, loading: loadingItem, reload: reloadItem } = useFetch(() => get(`/items/${id}`), [id, version])
   const { data: entries, loading: loadingEntries, reload: reloadEntries } = useFetch(
@@ -270,12 +272,33 @@ export default function StockDetailPage() {
     })
     setFormErr('')
     setConfirmDel(false)
+    setPhotoVariant(0)
+  }
+
+  const refetchImage = async () => {
+    const query = (form?.nameEn || form?.nameTa || '').trim()
+    if (!query || fetchingPhoto) return
+    const nextVariant = photoVariant + 1
+    setPhotoVariant(nextVariant)
+    setFetchingPhoto(true)
+    try {
+      const res = await post('/items/fetch-photo', { nameEn: query, kind: 'item', variant: nextVariant })
+      if (res?.photo) {
+        setForm((prev) => ({ ...prev, photo: res.photo, refreshPhoto: false }))
+      } else {
+        toast.error(t('errors.generic'))
+      }
+    } catch (ex) {
+      toast.error(ex?.message || t('errors.generic'))
+    } finally {
+      setFetchingPhoto(false)
+    }
   }
 
   const saveEdit = async (e) => {
     e.preventDefault()
     if (!item || !form) return
-    if (!form.nameEn.trim() || !form.nameTa.trim()) return setFormErr(t('stock.nameRequired'))
+    if (!form.nameEn.trim() && !form.nameTa.trim()) return setFormErr(t('stock.nameRequired'))
     const payload = {
       name: { en: form.nameEn.trim(), ta: form.nameTa.trim() },
       category: form.category,
@@ -283,7 +306,7 @@ export default function StockDetailPage() {
       reorderLevel: Number(form.reorderLevel) || 0,
       lastPrice: Number(form.lastPrice) || 0,
       ...(isManager ? { packUnit: form.packUnit.trim(), packSize: Math.max(0, Math.round(Number(form.packSize) || 0)) } : {}),
-      photo: form.photo.trim(),
+      ...(form.photo ? { photo: form.photo } : {}),
       ...(form.refreshPhoto ? { refreshPhoto: true } : {}),
     }
     await runSave(async () => {
@@ -928,29 +951,17 @@ export default function StockDetailPage() {
               </div>
             )}
 
-            <div>
-              <span className="label">{t('stock.pickPhoto')}</span>
-              <div className="flex items-center gap-3">
-                <Pic src={form.photo} size="md" />
-                <div className="min-w-0 flex-1 space-y-2">
-                  <input
-                    type="text"
-                    value={form.photo}
-                    onChange={(e) => setForm({ ...form, photo: e.target.value, refreshPhoto: false })}
-                    className="input"
-                    placeholder={t('stock.photoUrlPlaceholder')}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setForm({ ...form, photo: '', refreshPhoto: true })}
-                    className="btn-soft min-h-9 px-3 text-[14px]"
-                  >
-                    <RefreshCw className="size-4" />
-                    {t('stock.refetchPhoto')}
-                  </button>
-                </div>
-              </div>
-              <p className="mt-1.5 text-[14px] text-stone-500">{t('stock.photoAutoHint')}</p>
+            <div className="flex items-center gap-3">
+              <Pic src={form.photo} size="md" />
+              <button
+                type="button"
+                onClick={refetchImage}
+                disabled={fetchingPhoto}
+                className="btn-soft min-h-9 px-3 text-[14px]"
+              >
+                <RefreshCw className={`size-4 ${fetchingPhoto ? 'animate-spin' : ''}`} />
+                {t('stock.refetchPhoto')}
+              </button>
             </div>
 
             {formErr && <p className="text-[15px] font-semibold text-brand-600">⚠ {formErr}</p>}
