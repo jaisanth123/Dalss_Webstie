@@ -6,6 +6,7 @@ const { requireBody, validateId, isId, num, str, bool } = require('../middleware
 const { asyncHandler, badRequest, notFound } = require('../utils/errors');
 const { readName } = require('./items');
 const { resolveFoodPhoto } = require('../services/foodImages');
+const { fillBodyName } = require('../services/translate');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -48,6 +49,7 @@ router.get(
 router.post(
   '/',
   requireBody,
+  fillBodyName,
   asyncHandler(async (req, res) => {
     const data = await readBody(req.body, true);
     data.photo = await resolveFoodPhoto({
@@ -64,6 +66,7 @@ router.put(
   '/:id',
   validateId(),
   requireBody,
+  fillBodyName,
   asyncHandler(async (req, res) => {
     const data = await readBody(req.body, false);
     const refreshPhoto = bool(req.body.refreshPhoto) === true;

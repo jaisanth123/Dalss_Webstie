@@ -160,9 +160,20 @@ async function prepareEntry(user, body) {
     return line;
   });
 
-  const total = round2(lines.reduce((s, l) => s + l.amount, 0));
+  const subtotal = round2(lines.reduce((s, l) => s + l.amount, 0));
+  const paidTotal = type === 'purchase' ? num(body.paidTotal, 'paidTotal', { min: 0, max: 1e7 }) : undefined;
+  let discount = 0;
+  let total = subtotal;
+  if (paidTotal !== undefined) {
+    total = round2(paidTotal);
+    discount = Math.max(0, round2(subtotal - total));
+  } else {
+    const rawDiscount = type === 'purchase' ? num(body.discount, 'discount', { min: 0, max: 1e7 }) || 0 : 0;
+    discount = Math.min(subtotal, round2(rawDiscount));
+    total = round2(subtotal - discount);
+  }
 
-  return { type, user: user._id, date, supplier, dish, portions, reason, note, lines, total };
+  return { type, user: user._id, date, supplier, dish, portions, reason, note, lines, discount, total };
 }
 
 function changesFor(entryLines, type, direction = 1) {

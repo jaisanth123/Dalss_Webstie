@@ -31,6 +31,7 @@ const entrySchema = new mongoose.Schema(
     reason: { type: String, enum: [...REASONS, null], default: null },
     note: { type: String, default: '', maxlength: 500 },
     lines: { type: [lineSchema], default: [] },
+    discount: { type: Number, default: 0 },
     total: { type: Number, default: 0 },
     voided: { type: Boolean, default: false },
     voidedAt: { type: Date, default: null },

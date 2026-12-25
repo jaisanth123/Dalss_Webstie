@@ -5,8 +5,13 @@ const { requireAuth } = require('../middleware/auth');
 const { requireBody, validateId, num, str, bool } = require('../middleware/validate');
 const { asyncHandler, badRequest, notFound } = require('../utils/errors');
 const { countItem } = require('../services/stock');
+<<<<<<< HEAD
 const { resolveFoodPhoto } = require('../services/foodImages');
 const { queueLowStockTransitions } = require('../services/emailNotifications');
+=======
+const { resolveFoodPhoto, fetchAndSaveFoodImage } = require('../services/foodImages');
+const { fillBodyName } = require('../services/translate');
+>>>>>>> a9192c51971cd0ab7451e9ae92a985fa13ceb08a
 
 const router = express.Router();
 router.use(requireAuth);
@@ -75,9 +80,23 @@ router.get(
   })
 );
 
+// POST /api/items/fetch-photo { nameEn, kind, variant }
+router.post(
+  '/fetch-photo',
+  requireBody,
+  asyncHandler(async (req, res) => {
+    const nameEn = str(req.body.nameEn, 'nameEn', { required: true, max: 120 });
+    const kind = str(req.body.kind, 'kind', { oneOf: ['item', 'dish'] }) || 'item';
+    const variant = Math.max(1, Math.round(num(req.body.variant, 'variant', { min: 1, max: 50 }) || 1));
+    const photo = await fetchAndSaveFoodImage(nameEn, { kind, force: true, variant });
+    res.json({ photo: photo || '' });
+  })
+);
+
 router.post(
   '/',
   requireBody,
+  fillBodyName,
   asyncHandler(async (req, res) => {
     const data = readItemBody(req.body, true);
     const stock = num(req.body.stock, 'stock', { min: 0, max: 1e7 });
@@ -100,6 +119,7 @@ router.put(
   '/:id',
   validateId(),
   requireBody,
+  fillBodyName,
   asyncHandler(async (req, res) => {
     const data = readItemBody(req.body, false);
     if (req.user.role !== 'manager') {

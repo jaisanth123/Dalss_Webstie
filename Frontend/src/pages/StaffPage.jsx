@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pencil, Plus, Trash2, Users } from 'lucide-react'
 import { useToast } from '../context/ToastContext'
+import { HeaderTabAction } from '../components/Navbar'
 import { del, get, post, put } from '../lib/api'
 import { useFetch, useSaveState } from '../lib/hooks'
 import { Container, Field, Page, PageHeader, SaveButton, Sheet, SkeletonList } from '../components/ui'
@@ -74,12 +75,19 @@ export default function StaffPage() {
 
   return (
     <Page accent="core">
+      <HeaderTabAction>
+        <button type="button" onClick={openNew} className="btn-accent min-h-9 px-3.5 text-[14px]">
+          <Plus className="size-4" />
+          {t('staff.addStaff')}
+        </button>
+      </HeaderTabAction>
+
       <PageHeader
         icon={Users}
         title={t('staff.title')}
         subtitle={t('staff.subtitle')}
         actions={
-          <button type="button" onClick={openNew} className="btn-accent">
+          <button type="button" onClick={openNew} className="btn-accent lg:hidden">
             <Plus className="size-5" />
             {t('staff.addStaff')}
           </button>

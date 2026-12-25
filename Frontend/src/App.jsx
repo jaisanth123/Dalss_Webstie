@@ -26,7 +26,7 @@ function RequireAuth({ children, managerOnly = false }) {
   const { user, ready, isManager } = useAuth()
   if (!ready) return <FullScreenLoader />
   if (!user) return <Navigate to="/login" replace />
-  if (managerOnly && !isManager) return <Navigate to="/stock" replace />
+  if (managerOnly && !isManager) return <Navigate to="/dashboard" replace />
   return children
 }
 
@@ -34,7 +34,7 @@ function HomeRedirect() {
   const { user, ready } = useAuth()
   if (!ready) return <FullScreenLoader />
   if (!user) return <Navigate to="/login" replace />
-  return <Navigate to="/stock" replace />
+  return <Navigate to="/dashboard" replace />
 }
 
 function AppRoutes() {

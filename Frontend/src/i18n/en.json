@@ -142,7 +142,16 @@
     "racks": "Racks",
     "looseCount": "Loose count",
     "totalAmount": "Total amount",
-    "perRack": "1 {{pack}} = {{size}} {{unit}}"
+    "perRack": "1 {{pack}} = {{size}} {{unit}}",
+    "searchAdd": "Search product to add to bill...",
+    "stockLabel": "Stock",
+    "subtotal": "Items total",
+    "discount": "Discount",
+    "netTotal": "Final bill paid",
+    "paidHint": "Leave blank if paid full amount",
+    "billNotePlaceholder": "Bill no. or note (optional)",
+    "takeBill": "Take purchase bill",
+    "takeBillHint": "Add purchased items, prices & discount — updates stock immediately"
   },
   "used": {
     "title": "Used today",
@@ -194,7 +203,13 @@
     "recent": "Latest entries",
     "ranges": { "today": "Today", "d7": "7 days", "d30": "30 days", "custom": "Custom" },
     "reorderAt": "reorder at {{qty}}",
-    "itemsTracked": "{{count}} items tracked"
+    "itemsTracked": "{{count}} items tracked",
+    "quickStockTitle": "Quick stock check & add purchased qty",
+    "qtyPlaceholder": "Qty",
+    "pricePlaceholder": "Price",
+    "savePurchases": "Save purchases ({{count}})",
+    "clear": "Clear",
+    "allCategories": "All"
   },
   "stock": {
     "title": "Stock levels",
@@ -215,7 +230,11 @@
     "photoAutoHint": "Leave blank to automatically fetch and save a picture from online, or paste an image URL.",
     "photoUrlPlaceholder": "Auto-fetch from food name (or paste URL)",
     "refetchPhoto": "Fetch new image",
-    "nameRequired": "Enter the name in both languages",
+    "nameRequired": "Enter the name in English or Tamil",
+    "exactMatchTitle": "This item is already in stock",
+    "similarMatchTitle": "Similar items already in stock",
+    "duplicateExists": "{{name}} is already in stock. Edit the existing item instead.",
+    "editExisting": "Edit",
     "removeConfirm": "Tap again to remove",
     "removed": "Item removed",
     "inPeriod": "in selected period",

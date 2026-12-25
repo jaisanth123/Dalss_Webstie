@@ -27,7 +27,7 @@ export function Logo({ compact = false, className = '' }) {
 export function PageHeader({ title, actions, children }) {
   return (
     <header className="border-b border-stone-200 bg-white">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
+      <div className="mx-auto flex w-full flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
         <h1 className="min-w-0 truncate text-[17px] font-bold tracking-tight text-ink">{title}</h1>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
@@ -45,7 +45,7 @@ export function Page({ accent = 'core', children, className = '' }) {
 }
 
 export function Container({ children, className = '' }) {
-  return <div className={`mx-auto w-full max-w-6xl animate-rise px-4 py-6 sm:px-6 ${className}`}>{children}</div>
+  return <div className={`w-full animate-rise px-4 py-6 sm:px-6 ${className}`}>{children}</div>
 }
 
 export function SectionTitle({ children, right }) {
@@ -249,9 +249,13 @@ export function Tabs({ value, onChange, options, className = '' }) {
 export function Sheet({ open, onClose, title, children, footer, wide = false }) {
   const { t } = useTranslation()
   const ref = useRef()
+  const onCloseRef = useRef(onClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+  })
   useEffect(() => {
     if (!open) return
-    const onKey = (e) => e.key === 'Escape' && onClose?.()
+    const onKey = (e) => e.key === 'Escape' && onCloseRef.current?.()
     document.addEventListener('keydown', onKey)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -260,7 +264,7 @@ export function Sheet({ open, onClose, title, children, footer, wide = false }) 
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = prev
     }
-  }, [open, onClose])
+  }, [open])
   if (!open) return null
   const accent = document.activeElement?.closest?.('[data-accent]')?.dataset.accent
   return createPortal(

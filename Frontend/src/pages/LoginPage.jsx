@@ -22,7 +22,7 @@ export default function LoginPage() {
     setError('')
     try {
       await loginDefault()
-      navigate('/stock', { replace: true })
+      navigate('/dashboard', { replace: true })
     } catch {
       setError(t('login.serverDown'))
     } finally {
@@ -42,7 +42,7 @@ export default function LoginPage() {
     setError('')
     try {
       await loginManager(cleanPin)
-      navigate('/stock', { replace: true })
+      navigate('/dashboard', { replace: true })
     } catch (ex) {
       setPin('')
       if (ex instanceof ApiError && ex.status === 429) setError(t('login.tooMany'))
