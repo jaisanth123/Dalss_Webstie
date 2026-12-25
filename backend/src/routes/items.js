@@ -5,13 +5,9 @@ const { requireAuth } = require('../middleware/auth');
 const { requireBody, validateId, num, str, bool } = require('../middleware/validate');
 const { asyncHandler, badRequest, notFound } = require('../utils/errors');
 const { countItem } = require('../services/stock');
-<<<<<<< HEAD
-const { resolveFoodPhoto } = require('../services/foodImages');
 const { queueLowStockTransitions } = require('../services/emailNotifications');
-=======
 const { resolveFoodPhoto, fetchAndSaveFoodImage } = require('../services/foodImages');
 const { fillBodyName } = require('../services/translate');
->>>>>>> a9192c51971cd0ab7451e9ae92a985fa13ceb08a
 
 const router = express.Router();
 router.use(requireAuth);
