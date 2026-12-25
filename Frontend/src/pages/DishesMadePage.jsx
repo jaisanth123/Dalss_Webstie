@@ -117,7 +117,7 @@ export default function DishesMadePage() {
               <p className="text-[17px] font-semibold text-stone-700">{t('dishes.howMany')}</p>
               <Stepper
                 value={portions}
-                step={5}
+                step={1}
                 min={1}
                 allowDecimal={false}
                 size="lg"

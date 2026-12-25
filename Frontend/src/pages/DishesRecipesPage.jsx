@@ -5,6 +5,7 @@ import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
 import { del, post, put } from '../lib/api'
 import { fmtMoney, fmtNum, round } from '../lib/format'
+import { convertQuantity, isWeightUnit } from '../lib/quantity'
 import { useName, useSaveState } from '../lib/hooks'
 import { HeaderTabAction } from '../components/Navbar'
 import { ItemPicker } from '../components/ItemPicker'
@@ -54,6 +55,7 @@ export default function DishesRecipesPage() {
       (d.recipe || []).map((r) => ({
         item: itemById.get(r.item?._id || r.item) || r.item,
         qty: r.qty,
+        inputUnit: (itemById.get(r.item?._id || r.item) || r.item)?.unit || 'kg',
       })),
     )
     setErr('')
@@ -83,11 +85,21 @@ export default function DishesRecipesPage() {
 
   const addIngredient = (item) => {
     if (recipe.some((r) => (r.item?._id || r.item) === item._id)) return
-    setRecipe((prev) => [...prev, { item, qty: item.unit === 'pcs' ? 1 : 0.05 }])
+    const qty = item.unit === 'pcs' ? 1 : item.unit === 'g' ? 50 : 0.05
+    setRecipe((prev) => [...prev, { item, qty, inputUnit: item.unit }])
   }
 
-  const updateQty = (idx, qty) => {
-    setRecipe((prev) => prev.map((r, i) => (i === idx ? { ...r, qty } : r)))
+  const updateQty = (idx, value) => {
+    setRecipe((prev) =>
+      prev.map((r, i) => {
+        if (i !== idx) return r
+        return { ...r, qty: convertQuantity(value, r.inputUnit, r.item?.unit || r.inputUnit) }
+      }),
+    )
+  }
+
+  const updateInputUnit = (idx, inputUnit) => {
+    setRecipe((prev) => prev.map((r, i) => (i === idx ? { ...r, inputUnit } : r)))
   }
 
   const removeIng = (idx) => setRecipe((prev) => prev.filter((_, i) => i !== idx))
@@ -271,11 +283,23 @@ export default function DishesRecipesPage() {
                       type="number"
                       step="any"
                       min="0"
-                      value={r.qty}
+                      value={convertQuantity(r.qty, r.item?.unit || 'kg', r.inputUnit || r.item?.unit || 'kg')}
                       onChange={(e) => updateQty(idx, e.target.value)}
                       className="input min-h-10 w-24 px-2.5 text-right tabular"
                     />
-                    <span className="w-12 text-[14px] font-semibold text-stone-500">{t(`units.${r.item?.unit || 'kg'}`)}</span>
+                    {isWeightUnit(r.item?.unit) ? (
+                      <select
+                        value={r.inputUnit || r.item.unit}
+                        onChange={(e) => updateInputUnit(idx, e.target.value)}
+                        className="input min-h-10 w-20 px-2 text-[14px]"
+                        aria-label={`${nameOf(r.item?.name)} ${t('common.unit')}`}
+                      >
+                        <option value="kg">kg</option>
+                        <option value="g">g</option>
+                      </select>
+                    ) : (
+                      <span className="w-12 text-[14px] font-semibold text-stone-500">{t(`units.${r.item?.unit || 'kg'}`)}</span>
+                    )}
                     <button
                       type="button"
                       onClick={() => removeIng(idx)}

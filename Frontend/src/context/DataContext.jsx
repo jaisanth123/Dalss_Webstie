@@ -23,6 +23,7 @@ const readJSON = (k, fallback) => {
 function stockDeltas(payload, dishes) {
   const sign = payload.type === 'purchase' ? 1 : -1
   if (payload.type === 'dish') {
+    if (Array.isArray(payload.lines)) return payload.lines.map((line) => ({ item: line.item, delta: -line.qty }))
     const dish = dishes.find((d) => d._id === payload.dish)
     return (dish?.recipe ?? []).map((r) => ({ item: r.item?._id ?? r.item, delta: -r.qty * payload.portions }))
   }

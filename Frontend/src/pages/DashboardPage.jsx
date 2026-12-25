@@ -20,6 +20,7 @@ import { useFetch, useName, usePrefersReducedMotion } from '../lib/hooks'
 import { DateRangeBar } from '../components/DateRangeBar'
 import { PurchaseBillForm } from '../components/PurchaseBill'
 import { WasteForm } from '../components/WasteForm'
+import DashboardDishCard from '../components/DashboardDishCard'
 import {
   Container,
   CountUp,
@@ -87,7 +88,7 @@ export default function DashboardPage() {
 
       <Container className="space-y-6">
         {/* Quick action stats card above the KPI row */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <button
             type="button"
             onClick={openBill}
@@ -123,6 +124,8 @@ export default function DashboardPage() {
               + {t('wastage.markWaste')} <ArrowRight className="size-4" />
             </span>
           </button>
+
+          <DashboardDishCard />
         </div>
 
         {/* Top KPI cards */}

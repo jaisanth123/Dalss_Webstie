@@ -67,3 +67,43 @@ test('physical counts queue once per low-stock crossing and re-arm after recover
     await mongod.stop();
   }
 });
+
+test('dish entries apply edited ingredient quantities and retain the selected date', async () => {
+  const mongod = await MongoMemoryServer.create();
+
+  try {
+    await require('../src/config/db').connectDB(mongod.getUri());
+    const { Dish, Item } = require('../src/models');
+    const { createEntry } = require('../src/services/stock');
+    const item = await Item.create({
+      name: { en: 'Rice', ta: '' },
+      category: 'groceries',
+      unit: 'kg',
+      stock: 20,
+      reorderLevel: 5,
+    });
+    const dish = await Dish.create({
+      name: { en: 'Rice dish', ta: '' },
+      recipe: [{ item: item._id, qty: 2 }],
+    });
+    const user = { _id: new mongoose.Types.ObjectId(), role: 'cook' };
+
+    const result = await createEntry(user, {
+      type: 'dish',
+      dish: String(dish._id),
+      portions: 3,
+      date: '2026-12-20',
+      lines: [{ item: String(item._id), qty: 9 }],
+      clientId: 'dish-custom-qty',
+    });
+
+    assert.equal(result.body.entry.type, 'dish');
+    assert.equal(result.body.entry.portions, 3);
+    assert.equal(result.body.entry.lines[0].qty, 9);
+    assert.equal(new Date(result.body.entry.date).toISOString().slice(0, 10), '2026-12-20');
+    assert.equal((await Item.findById(item._id)).stock, 11);
+  } finally {
+    await mongoose.disconnect();
+    await mongod.stop();
+  }
+});

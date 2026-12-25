@@ -118,12 +118,31 @@ async function prepareEntry(user, body) {
     if (!d) throw badRequest('Dish not found', 'dish');
     if (!d.recipe || d.recipe.length === 0) throw badRequest('This dish has no recipe yet', 'dish');
     dish = d._id;
-    const merged = new Map();
-    for (const r of d.recipe) {
-      const k = String(r.item);
-      merged.set(k, (merged.get(k) || 0) + r.qty * portions);
+    if (body.lines !== undefined) {
+      if (!Array.isArray(body.lines) || body.lines.length === 0 || body.lines.length > 200) {
+        throw badRequest('Invalid dish ingredients', 'lines');
+      }
+      const recipeItems = new Set(d.recipe.map((line) => String(line.item)));
+      const seen = new Set();
+      rawLines = body.lines.map((line, idx) => {
+        if (!line || typeof line !== 'object' || !isId(line.item)) {
+          throw badRequest('Please choose an item', `lines.${idx}.item`);
+        }
+        const itemId = String(line.item);
+        if (!recipeItems.has(itemId) || seen.has(itemId)) {
+          throw badRequest('Dish ingredients must match its recipe', `lines.${idx}.item`);
+        }
+        seen.add(itemId);
+        return { item: line.item, qty: round3(num(line.qty, `lines.${idx}.qty`, { required: true, positive: true, max: 1e6 })), idx };
+      });
+    } else {
+      const merged = new Map();
+      for (const r of d.recipe) {
+        const k = String(r.item);
+        merged.set(k, (merged.get(k) || 0) + r.qty * portions);
+      }
+      rawLines = [...merged].map(([item, qty]) => ({ item, qty: round3(qty) }));
     }
-    rawLines = [...merged].map(([item, qty]) => ({ item, qty: round3(qty) }));
   } else {
     if (body.dish) throw badRequest('Dish is only for dish entries', 'dish');
     if (!Array.isArray(body.lines) || body.lines.length === 0) throw badRequest('Add at least one item', 'lines');
