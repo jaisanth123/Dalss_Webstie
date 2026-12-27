@@ -12,6 +12,8 @@ import { ItemPicker } from '../components/ItemPicker'
 import { PhotoCapture } from '../components/PhotoCapture'
 import { Container, Empty, Field, Page, PageHeader, Pic, SaveButton, Sheet, SkeletonList } from '../components/ui'
 
+const DISH_UNITS = ['persons', 'kg', 'g', 'pcs', 'ml', 'L']
+
 export default function DishesRecipesPage() {
   const { t } = useTranslation()
   const { dishes, items, loaded, refresh } = useData()
@@ -22,6 +24,7 @@ export default function DishesRecipesPage() {
   const [editing, setEditing] = useState(null) // null | 'new' | Dish
   const [nameEn, setNameEn] = useState('')
   const [nameTa, setNameTa] = useState('')
+  const [unit, setUnit] = useState('persons')
   const [photo, setPhoto] = useState('')
   const [refreshPhoto, setRefreshPhoto] = useState(false)
   const [fetchingPhoto, setFetchingPhoto] = useState(false)
@@ -37,6 +40,7 @@ export default function DishesRecipesPage() {
     setEditing('new')
     setNameEn('')
     setNameTa('')
+    setUnit('persons')
     setPhoto('')
     setRefreshPhoto(false)
     setPhotoVariant(0)
@@ -49,6 +53,7 @@ export default function DishesRecipesPage() {
     setEditing(d)
     setNameEn(d.name?.en || '')
     setNameTa(d.name?.ta || '')
+    setUnit(d.unit || 'persons')
     setPhoto(d.photo || '')
     setRefreshPhoto(false)
     setPhotoVariant(0)
@@ -114,6 +119,7 @@ export default function DishesRecipesPage() {
 
     const payload = {
       name: { en: nameEn.trim(), ta: nameTa.trim() },
+      unit,
       ...(photo ? { photo } : {}),
       ...(refreshPhoto ? { refreshPhoto: true } : {}),
       recipe: cleanRecipe,
@@ -247,6 +253,16 @@ export default function DishesRecipesPage() {
               <input type="text" value={nameTa} onChange={(e) => setNameTa(e.target.value)} className="input" placeholder="சிக்கன் பிரியாணி" />
             </Field>
           </div>
+
+          <Field label={t('stock.unit')}>
+            <select value={unit} onChange={(e) => setUnit(e.target.value)} className="input">
+              {DISH_UNITS.map((u) => (
+                <option key={u} value={u}>
+                  {u === 'persons' ? t('dishes.unitPersons') : t(`units.${u}`)}
+                </option>
+              ))}
+            </select>
+          </Field>
 
           <PhotoCapture
             value={photo}

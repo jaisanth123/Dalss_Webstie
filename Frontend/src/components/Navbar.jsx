@@ -59,6 +59,12 @@ export function LanguageSwitch({ className = '' }) {
 const HeaderActionSlotContext = createContext(null)
 
 export function AppShell({ children }) {
+  const { user } = useAuth()
+  if (!user) return children
+  return <AuthenticatedShell>{children}</AuthenticatedShell>
+}
+
+function AuthenticatedShell({ children }) {
   const { t } = useTranslation()
   const { user, logout, isManager } = useAuth()
   const { online, queue, sync } = useData()
@@ -81,8 +87,6 @@ export function AppShell({ children }) {
       document.body.style.overflow = prev
     }
   }, [mobileOpen])
-
-  if (!user) return children
 
   const links = [
     { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },

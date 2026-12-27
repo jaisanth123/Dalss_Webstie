@@ -66,7 +66,8 @@ router.post(
         throw badRequest('Please choose a dish', `items.${i}.dish`);
       }
       const qty = round3(num(row.qty, `items.${i}.qty`, { required: true, positive: true, max: 10000 }));
-      const unit = str(row.unit, `items.${i}.unit`, { oneOf: CookedDish.UNITS }) || 'persons';
+      const rawUnit = row.unit === 'l' ? 'L' : row.unit;
+      const unit = str(rawUnit, `items.${i}.unit`, { oneOf: CookedDish.UNITS }) || 'persons';
       const cookMode = str(row.cookMode, `items.${i}.cookMode`, { oneOf: CookedDish.MODES }) || 'bulk';
       const note = str(row.note, `items.${i}.note`, { max: 300 }) || '';
 

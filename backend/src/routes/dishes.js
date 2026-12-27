@@ -17,6 +17,10 @@ async function readBody(body, creating) {
   const data = {};
   const name = readName(body.name, creating);
   if (name) data.name = name;
+  if (body.unit !== undefined) {
+    const rawUnit = body.unit === 'l' ? 'L' : body.unit;
+    data.unit = str(rawUnit, 'unit', { oneOf: Dish.UNITS }) || 'persons';
+  }
   if (body.photo !== undefined) {
     const isDataImg = typeof body.photo === 'string' && body.photo.trim().startsWith('data:image/');
     data.photo = str(body.photo, 'photo', { max: isDataImg ? 4_000_000 : 2000 }) || '';

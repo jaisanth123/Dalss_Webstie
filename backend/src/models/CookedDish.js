@@ -2,7 +2,7 @@
 const mongoose = require('mongoose');
 const { jsonOpts } = require('./common');
 
-const UNITS = ['persons', 'kg'];
+const UNITS = ['persons', 'kg', 'g', 'pcs', 'ml', 'L'];
 const SOURCES = ['fresh', 'reused'];
 const MODES = ['bulk', 'serve_now'];
 

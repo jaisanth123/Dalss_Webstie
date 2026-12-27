@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
@@ -28,6 +29,10 @@ import { convertQuantity, isWeightUnit } from '../lib/quantity'
 import { useFetch, useName, useSaveState } from '../lib/hooks'
 import { Container, Empty, Page, Pic, SaveButton, Sheet, Skeleton } from '../components/ui'
 
+const DISH_UNITS = ['persons', 'kg', 'g', 'pcs', 'ml', 'L']
+
+const unitLabelFor = (t, u) => (!u || u === 'persons' ? t('dishes.unitPersons') : t(`units.${u}`))
+
 function DishCardImage({ src, alt }) {
   const [failedSrc, setFailedSrc] = useState(null)
   const valid = Boolean(src) && (isUrl(src) || src.startsWith('/')) && failedSrc !== src
@@ -54,7 +59,11 @@ export default function ManageDishesPage() {
   const [saveState, runSave] = useSaveState()
   const [actionSaveState, runActionSave] = useSaveState()
 
-  const [activeTab, setActiveTab] = useState('today') // 'today' | 'served' | 'wasteReuse'
+  const [searchParams] = useSearchParams()
+  const initialTab = searchParams.get('tab')
+  const [activeTab, setActiveTab] = useState(() =>
+    ['today', 'served', 'wasteReuse'].includes(initialTab) ? initialTab : 'today',
+  ) // 'today' | 'served' | 'wasteReuse'
   const todayStr = isoDay()
   const [selectedDate, setSelectedDate] = useState(todayStr)
   const isToday = selectedDate === todayStr
@@ -95,7 +104,7 @@ export default function ManageDishesPage() {
   const [actionNote, setActionNote] = useState('')
   const [actionErr, setActionErr] = useState('')
 
-  const unitLabel = (u) => (u === 'kg' ? t('dishes.unitKg') : t('dishes.unitPersons'))
+  const unitLabel = (u) => unitLabelFor(t, u)
 
   const openAddDishes = () => {
     setAddOpen(true)
@@ -128,7 +137,7 @@ export default function ManageDishesPage() {
       .map((dish) => ({
         dish,
         qty: '10',
-        unit: 'persons',
+        unit: dish.unit || 'persons',
         cookMode: activeTab === 'served' ? 'serve_now' : 'bulk',
         customLines: null,
       }))
@@ -356,24 +365,24 @@ export default function ManageDishesPage() {
       </HeaderTabAction>
 
       <Container className="space-y-5 pt-4 sm:pt-5">
-        {/* Top bar: 2 smooth tabs + mobile Add dish button */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-2xl border border-stone-200 bg-white p-1 shadow-2xs" role="tablist">
+        {/* Top bar: 3 aligned tabs + date selector + mobile Add dish button */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="grid w-full grid-cols-3 gap-1 rounded-2xl border border-stone-200 bg-white p-1 shadow-2xs sm:inline-flex sm:w-auto" role="tablist">
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'today'}
               onClick={() => setActiveTab('today')}
-              className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-[14px] font-bold transition-all ${
+              className={`inline-flex min-h-9 items-center justify-center gap-1 rounded-xl px-1.5 text-[11px] font-bold transition-all sm:min-h-10 sm:gap-1.5 sm:px-3.5 sm:text-[13px] ${
                 activeTab === 'today'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-stone-600 hover:bg-stone-50 hover:text-ink'
               }`}
             >
-              <ChefHat className="size-4" />
-              <span>{t('dishes.manageTabToday')}</span>
+              <ChefHat className="hidden size-3.5 shrink-0 sm:block sm:size-4" />
+              <span className="truncate">{t('dishes.manageTabToday')}</span>
               <span
-                className={`rounded-full px-2 py-0.5 text-[12px] tabular ${
+                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] tabular sm:px-2 sm:text-[11px] ${
                   activeTab === 'today' ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
                 }`}
               >
@@ -386,16 +395,16 @@ export default function ManageDishesPage() {
               role="tab"
               aria-selected={activeTab === 'served'}
               onClick={() => setActiveTab('served')}
-              className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-[14px] font-bold transition-all ${
+              className={`inline-flex min-h-9 items-center justify-center gap-1 rounded-xl px-1.5 text-[11px] font-bold transition-all sm:min-h-10 sm:gap-1.5 sm:px-3.5 sm:text-[13px] ${
                 activeTab === 'served'
                   ? 'bg-sky-600 text-white shadow-xs'
                   : 'text-stone-600 hover:bg-stone-50 hover:text-ink'
               }`}
             >
-              <Flame className="size-4" />
-              <span>{t('dishes.manageTabServeNow')}</span>
+              <Flame className="hidden size-3.5 shrink-0 sm:block sm:size-4" />
+              <span className="truncate">{t('dishes.manageTabServeNow')}</span>
               <span
-                className={`rounded-full px-2 py-0.5 text-[12px] tabular ${
+                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] tabular sm:px-2 sm:text-[11px] ${
                   activeTab === 'served' ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
                 }`}
               >
@@ -408,16 +417,16 @@ export default function ManageDishesPage() {
               role="tab"
               aria-selected={activeTab === 'wasteReuse'}
               onClick={() => setActiveTab('wasteReuse')}
-              className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-[14px] font-bold transition-all ${
+              className={`inline-flex min-h-9 items-center justify-center gap-1 rounded-xl px-1.5 text-[11px] font-bold transition-all sm:min-h-10 sm:gap-1.5 sm:px-3.5 sm:text-[13px] ${
                 activeTab === 'wasteReuse'
                   ? 'bg-orange-500 text-white shadow-xs'
                   : 'text-stone-600 hover:bg-stone-50 hover:text-ink'
               }`}
             >
-              <RotateCcw className="size-4" />
-              <span>{t('dishes.manageTabWasteReuse')}</span>
+              <RotateCcw className="hidden size-3.5 shrink-0 sm:block sm:size-4" />
+              <span className="truncate">{t('dishes.manageTabWasteReuse')}</span>
               <span
-                className={`rounded-full px-2 py-0.5 text-[12px] tabular ${
+                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] tabular sm:px-2 sm:text-[11px] ${
                   activeTab === 'wasteReuse' ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
                 }`}
               >
@@ -473,21 +482,31 @@ export default function ManageDishesPage() {
         </div>
 
         {/* TAB 1: Today's available dishes */}
+        {loading ? (
+          <div className="space-y-3">
+            <div className="flex items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-[14px] font-semibold text-stone-600 shadow-2xs">
+              <Loader2 className="size-4 animate-spin text-emerald-600" />
+              <span>
+                {t('common.loading')} ({fmtShortDay(`${selectedDate}T12:00:00+05:30`, i18n.language)})
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="card overflow-hidden">
+                  <Skeleton className="aspect-[4/3] w-full rounded-none" />
+                  <div className="space-y-2 p-3">
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-3 w-1/2" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <>
         {activeTab === 'today' && (
           <>
-            {loading && !data ? (
-              <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                {[0, 1, 2, 3].map((i) => (
-                  <div key={i} className="card overflow-hidden">
-                    <Skeleton className="aspect-[4/3] w-full rounded-none" />
-                    <div className="space-y-2 p-3">
-                      <Skeleton className="h-4 w-3/4" />
-                      <Skeleton className="h-3 w-1/2" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : bulkBatches.length === 0 ? (
+            {bulkBatches.length === 0 ? (
               <Empty icon={ChefHat}>
                 <div className="space-y-3">
                   <p>
@@ -530,7 +549,7 @@ export default function ManageDishesPage() {
           </>
         )}
 
-        {/* TAB 2: Manage Waste & Reuse */}
+        {/* TAB 3: Manage Waste & Reuse */}
         {activeTab === 'wasteReuse' && (
           <div className="space-y-6">
             <section className="space-y-3">
@@ -553,6 +572,8 @@ export default function ManageDishesPage() {
               </section>
             )}
           </div>
+        )}
+          </>
         )}
       </Container>
 
@@ -657,7 +678,7 @@ export default function ManageDishesPage() {
                       </div>
                     </div>
 
-                    {/* Qty + Unit (persons / kg) */}
+                    {/* Qty + Unit */}
                     <div className="flex shrink-0 items-center gap-1.5">
                       <input
                         type="number"
@@ -675,8 +696,11 @@ export default function ManageDishesPage() {
                         onChange={(e) => updateCookRow(idx, { unit: e.target.value })}
                         className="h-9 rounded-lg border border-stone-300 bg-white px-2 text-[13px] font-semibold text-stone-700 outline-none focus:border-emerald-500"
                       >
-                        <option value="persons">{t('dishes.unitPersons')}</option>
-                        <option value="kg">{t('dishes.unitKg')}</option>
+                        {DISH_UNITS.map((u) => (
+                          <option key={u} value={u}>
+                            {unitLabel(u)}
+                          </option>
+                        ))}
                       </select>
                       <div className="inline-flex rounded-lg border border-stone-200 bg-stone-50 p-0.5 text-[12px] font-bold">
                         <button
