@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Plus, Search, UtensilsCrossed, X } from 'lucide-react'
+import { mediaUrl } from '../lib/api'
 import { fmtNum, isUrl } from '../lib/format'
 import { useName } from '../lib/hooks'
 import { Empty, LowPill, Sheet, Tabs } from './ui'
@@ -13,7 +14,7 @@ function PickerImage({ src, alt }) {
   const valid = Boolean(src) && (isUrl(src) || src.startsWith('/')) && failedSrc !== src
   return valid ? (
     <img
-      src={src}
+      src={mediaUrl(src)}
       alt={alt || ''}
       loading="lazy"
       onError={() => setFailedSrc(src)}

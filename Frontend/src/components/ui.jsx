@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Check, Loader2, Minus, Plus, UtensilsCrossed, X } from 'lucide-react'
+import { mediaUrl } from '../lib/api'
 import { fmtNum, isUrl, round } from '../lib/format'
 import { usePrefersReducedMotion } from '../lib/hooks'
 
@@ -68,12 +69,13 @@ export function Pic({ src, size = 'md', className = '' }) {
     xl: 'size-24 text-6xl rounded-3xl',
   }
   const iconSizes = { xs: 'size-3.5', sm: 'size-5', md: 'size-6', lg: 'size-9', xl: 'size-10' }
+  const resolved = mediaUrl(src)
   const isImage = Boolean(src) && (isUrl(src) || src.startsWith('/') || src.startsWith('data:image/')) && failedSrc !== src
   return (
     <span className={`grid shrink-0 place-items-center overflow-hidden bg-stone-100 ring-1 ring-stone-200/70 ${sizes[size]} ${className}`}>
       {isImage ? (
         <img
-          src={src}
+          src={resolved}
           alt=""
           loading="lazy"
           onError={() => setFailedSrc(src)}

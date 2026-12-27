@@ -67,6 +67,7 @@ router.post(
       }
       const qty = round3(num(row.qty, `items.${i}.qty`, { required: true, positive: true, max: 10000 }));
       const unit = str(row.unit, `items.${i}.unit`, { oneOf: CookedDish.UNITS }) || 'persons';
+      const cookMode = str(row.cookMode, `items.${i}.cookMode`, { oneOf: CookedDish.MODES }) || 'bulk';
       const note = str(row.note, `items.${i}.note`, { max: 300 }) || '';
 
       const dishDoc = await Dish.findById(row.dish).lean();
@@ -87,13 +88,16 @@ router.post(
         entryId = out.body?.entry?._id || null;
       }
 
+      const isServeNow = cookMode === 'serve_now';
       const doc = await CookedDish.create({
         dish: dishDoc._id,
         serviceDate,
         originalDate: new Date(),
         qty,
-        remainingQty: qty,
+        remainingQty: isServeNow ? 0 : qty,
+        usedQty: isServeNow ? qty : 0,
         unit,
+        cookMode,
         source: 'fresh',
         entry: entryId,
         user: req.user._id,
@@ -106,13 +110,13 @@ router.post(
   })
 );
 
-// POST /api/cooked-dishes/:id/action { action: 'waste' | 'reuse', qty, note? }
+// POST /api/cooked-dishes/:id/action { action: 'use' | 'waste' | 'reuse', qty, note? }
 router.post(
   '/:id/action',
   validateId(),
   requireBody,
   asyncHandler(async (req, res) => {
-    const action = str(req.body.action, 'action', { required: true, oneOf: ['waste', 'reuse'] });
+    const action = str(req.body.action, 'action', { required: true, oneOf: ['use', 'waste', 'reuse'] });
     const batch = await CookedDish.findById(req.params.id).populate(CookedDish.POPULATE);
     if (!batch) throw notFound('Cooked dish not found');
 
@@ -126,7 +130,10 @@ router.post(
     batch.remainingQty = nextRemaining;
 
     let tomorrowBatch = null;
-    if (action === 'waste') {
+    if (action === 'use') {
+      batch.usedQty = round3((batch.usedQty || 0) + qty);
+      if (note) batch.note = batch.note ? `${batch.note} · ${note}` : note;
+    } else if (action === 'waste') {
       batch.wastedQty = round3((batch.wastedQty || 0) + qty);
       if (note) batch.note = batch.note ? `${batch.note} · ${note}` : note;
     } else {

@@ -1,5 +1,13 @@
 // Thin fetch wrapper around the Express API.
 const TOKEN_KEY = 'dalss.token'
+export const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
+
+/** Prefix backend-hosted media paths (/food-images/, /voice-notes/) with VITE_API_URL when deployed separately. */
+export function mediaUrl(src) {
+  if (!src || typeof src !== 'string') return ''
+  if (src.startsWith('/food-images/') || src.startsWith('/voice-notes/')) return `${API_BASE}${src}`
+  return src
+}
 
 export const tokenStore = {
   get: () => localStorage.getItem(TOKEN_KEY),
@@ -28,7 +36,7 @@ let onUnauthorized = () => {}
 export const setUnauthorizedHandler = (fn) => (onUnauthorized = fn)
 
 export async function api(path, { method = 'GET', body, params, signal } = {}) {
-  let url = `/api${path}`
+  let url = `${API_BASE}/api${path}`
   if (params) {
     const qs = new URLSearchParams(
       Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''),

@@ -12,7 +12,7 @@ import {
   UtensilsCrossed,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { ApiError } from '../lib/api'
+import { ApiError, mediaUrl } from '../lib/api'
 import { LanguageSwitch } from '../components/Navbar'
 import { Logo, Sheet } from '../components/ui'
 
@@ -29,7 +29,7 @@ function ShowcaseThumb({ src, label, className = '' }) {
     <div className={`relative overflow-hidden rounded-2xl border border-stone-200/80 bg-stone-100 shadow-sm ${className}`}>
       {!failed ? (
         <img
-          src={src}
+          src={mediaUrl(src)}
           alt={label}
           onError={() => setFailed(true)}
           className="size-full object-cover"

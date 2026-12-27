@@ -232,7 +232,14 @@
     "leftoverPopupTitle": "Previous day dish needs action",
     "leftoverPopupSub": "Leftover from {{date}} — mark as Reuse for today or Waste",
     "reuseTodayBtn": "Reuse Today",
-    "reuseTodaySaved": "Moved {{qty}} of {{dish}} to today's dishes"
+    "reuseTodaySaved": "Moved {{qty}} of {{dish}} to today's dishes",
+    "manageTabServeNow": "Serve Now",
+    "modeBulk": "Bulk",
+    "modeServeNow": "Serve Now",
+    "markUsedBtn": "Mark Used",
+    "usedSaved": "Marked {{qty}} of {{dish}} as used",
+    "usedQtyLabel": "Used: {{qty}}",
+    "noServedYet": "No Serve Now or used dishes recorded yet."
   },
   "wastage": {
     "title": "Wastage",

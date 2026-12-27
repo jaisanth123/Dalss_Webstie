@@ -232,7 +232,14 @@
     "leftoverPopupTitle": "முந்தைய நாள் உணவு நிலை தேவை",
     "leftoverPopupSub": "{{date}} அன்று மீதமுள்ளது — இன்று மறுபயன்பாடு அல்லது வீண் எனக் குறிக்கவும்",
     "reuseTodayBtn": "இன்று மறுபயன்பாடு",
-    "reuseTodaySaved": "{{dish}} ({{qty}}) இன்றைய உணவுகளில் சேர்க்கப்பட்டது"
+    "reuseTodaySaved": "{{dish}} ({{qty}}) இன்றைய உணவுகளில் சேர்க்கப்பட்டது",
+    "manageTabServeNow": "உடனே பரிமாறு",
+    "modeBulk": "மொத்தமாக",
+    "modeServeNow": "உடனே பரிமாறு",
+    "markUsedBtn": "பயன்படுத்தியது",
+    "usedSaved": "{{dish}} ({{qty}}) பயன்படுத்தியதாகக் குறிக்கப்பட்டது",
+    "usedQtyLabel": "பயன்பாடு: {{qty}}",
+    "noServedYet": "இன்னும் உடனே பரிமாறிய அல்லது பயன்படுத்திய உணவுகள் இல்லை."
   },
   "wastage": {
     "title": "வீண்",

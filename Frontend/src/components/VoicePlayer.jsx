@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
+import { mediaUrl } from '../lib/api'
 
 function fmtSec(sec) {
   if (!Number.isFinite(sec) || sec < 0) return '0:00'
@@ -102,7 +103,7 @@ export function VoicePlayer({ src, duration: knownDuration = 0, className = '' }
       onClick={(e) => e.stopPropagation()}
       className={`flex items-center gap-2.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 ${className}`}
     >
-      <audio ref={audioRef} src={src} preload="metadata" className="hidden" />
+      <audio ref={audioRef} src={mediaUrl(src)} preload="metadata" className="hidden" />
       <button
         type="button"
         onClick={togglePlay}

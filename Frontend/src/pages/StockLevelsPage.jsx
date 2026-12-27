@@ -19,7 +19,7 @@ import { HeaderTabAction } from '../components/Navbar'
 import { PhotoCapture } from '../components/PhotoCapture'
 import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
-import { del, get, post, put } from '../lib/api'
+import { del, get, mediaUrl, post, put } from '../lib/api'
 import { addDays, fmtMoney, fmtNum, isoDay, isUrl, round, splitPacks, stepFor } from '../lib/format'
 import { useFetch, useName, useSaveState } from '../lib/hooks'
 import {
@@ -118,7 +118,7 @@ function CardImage({ src, alt }) {
   const valid = Boolean(src) && (isUrl(src) || src.startsWith('/')) && failedSrc !== src
   return valid ? (
     <img
-      src={src}
+      src={mediaUrl(src)}
       alt={alt || ''}
       loading="lazy"
       onError={() => setFailedSrc(src)}

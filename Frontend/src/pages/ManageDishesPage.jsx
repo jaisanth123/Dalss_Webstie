@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Flame,
   Loader2,
   Pencil,
   Plus,
@@ -21,7 +22,7 @@ import {
 import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
 import { HeaderTabAction } from '../components/Navbar'
-import { get, post } from '../lib/api'
+import { get, mediaUrl, post } from '../lib/api'
 import { addDays, fmtNum, fmtShortDay, fmtTime, isoDay, isUrl, round } from '../lib/format'
 import { convertQuantity, isWeightUnit } from '../lib/quantity'
 import { useFetch, useName, useSaveState } from '../lib/hooks'
@@ -32,7 +33,7 @@ function DishCardImage({ src, alt }) {
   const valid = Boolean(src) && (isUrl(src) || src.startsWith('/')) && failedSrc !== src
   return valid ? (
     <img
-      src={src}
+      src={mediaUrl(src)}
       alt={alt || ''}
       loading="lazy"
       onError={() => setFailedSrc(src)}
@@ -53,13 +54,18 @@ export default function ManageDishesPage() {
   const [saveState, runSave] = useSaveState()
   const [actionSaveState, runActionSave] = useSaveState()
 
-  const [activeTab, setActiveTab] = useState('today') // 'today' | 'wasteReuse'
+  const [activeTab, setActiveTab] = useState('today') // 'today' | 'served' | 'wasteReuse'
   const todayStr = isoDay()
   const [selectedDate, setSelectedDate] = useState(todayStr)
   const isToday = selectedDate === todayStr
 
   const { data, loading, reload } = useFetch(() => get('/cooked-dishes', { date: selectedDate }), [selectedDate, version])
   const todayBatches = useMemo(() => data?.dishes || [], [data])
+  const bulkBatches = useMemo(() => todayBatches.filter((b) => b.cookMode !== 'serve_now'), [todayBatches])
+  const servedBatches = useMemo(
+    () => todayBatches.filter((b) => b.cookMode === 'serve_now' || (b.usedQty || 0) > 0),
+    [todayBatches],
+  )
   const tomorrowReused = useMemo(() => data?.tomorrowReused || [], [data])
   const readyBatches = useMemo(() => todayBatches.filter((b) => (b.remainingQty || 0) > 0), [todayBatches])
 
@@ -123,6 +129,7 @@ export default function ManageDishesPage() {
         dish,
         qty: '10',
         unit: 'persons',
+        cookMode: activeTab === 'served' ? 'serve_now' : 'bulk',
         customLines: null,
       }))
     setCookRows(rows)
@@ -214,6 +221,7 @@ export default function ManageDishesPage() {
       dish: r.dish._id,
       qty: round(Number(r.qty)),
       unit: r.unit,
+      cookMode: r.cookMode || 'bulk',
       ...(r.customLines?.length
         ? { lines: r.customLines.map((l) => ({ item: l.item?._id || l.item, qty: Number(l.qty) })) }
         : {}),
@@ -263,9 +271,11 @@ export default function ManageDishesPage() {
       bump()
       reload()
       toast.success(
-        action === 'waste'
-          ? t('dishes.wasteSaved', { dish: dishName, qty: qtyText })
-          : t('dishes.reuseSaved', { dish: dishName, qty: qtyText }),
+        action === 'use'
+          ? t('dishes.usedSaved', { dish: dishName, qty: qtyText })
+          : action === 'waste'
+            ? t('dishes.wasteSaved', { dish: dishName, qty: qtyText })
+            : t('dishes.reuseSaved', { dish: dishName, qty: qtyText }),
       )
     }).catch((ex) => toast.error(ex?.message || t('errors.generic')))
   }
@@ -312,8 +322,13 @@ export default function ManageDishesPage() {
             </span>
           </div>
 
-          {(b.wastedQty > 0 || b.reusedQty > 0) && (
+          {(b.usedQty > 0 || b.wastedQty > 0 || b.reusedQty > 0) && (
             <div className="mt-0.5 flex flex-wrap gap-1.5 text-[11px] font-bold tabular">
+              {b.usedQty > 0 && (
+                <span className="rounded-md bg-sky-100 px-2 py-0.5 text-sky-800">
+                  {t('dishes.usedQtyLabel', { qty: `${fmtNum(b.usedQty)} ${uLbl}` })}
+                </span>
+              )}
               {b.wastedQty > 0 && (
                 <span className="rounded-md bg-rose-100 px-2 py-0.5 text-rose-800">
                   {t('dishes.wastedQty', { qty: `${fmtNum(b.wastedQty)} ${uLbl}` })}
@@ -362,7 +377,29 @@ export default function ManageDishesPage() {
                   activeTab === 'today' ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
                 }`}
               >
-                {todayBatches.length}
+                {bulkBatches.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'served'}
+              onClick={() => setActiveTab('served')}
+              className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-[14px] font-bold transition-all ${
+                activeTab === 'served'
+                  ? 'bg-sky-600 text-white shadow-xs'
+                  : 'text-stone-600 hover:bg-stone-50 hover:text-ink'
+              }`}
+            >
+              <Flame className="size-4" />
+              <span>{t('dishes.manageTabServeNow')}</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[12px] tabular ${
+                  activeTab === 'served' ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
+                }`}
+              >
+                {servedBatches.length}
               </span>
             </button>
 
@@ -450,7 +487,7 @@ export default function ManageDishesPage() {
                   </div>
                 ))}
               </div>
-            ) : todayBatches.length === 0 ? (
+            ) : bulkBatches.length === 0 ? (
               <Empty icon={ChefHat}>
                 <div className="space-y-3">
                   <p>
@@ -466,7 +503,28 @@ export default function ManageDishesPage() {
               </Empty>
             ) : (
               <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                {todayBatches.map((b) => renderDishCard(b, { clickable: b.remainingQty > 0 }))}
+                {bulkBatches.map((b) => renderDishCard(b, { clickable: b.remainingQty > 0 }))}
+              </div>
+            )}
+          </>
+        )}
+
+        {/* TAB 2: Serve Now (real-time cooked to order / used dishes) */}
+        {activeTab === 'served' && (
+          <>
+            {servedBatches.length === 0 ? (
+              <Empty icon={Flame}>
+                <div className="space-y-3">
+                  <p>{t('dishes.noServedYet')}</p>
+                  <button type="button" onClick={openAddDishes} className="btn-accent mx-auto min-h-10 px-4 text-[14px]">
+                    <Plus className="size-4" />
+                    {t('dishes.addDishesBtn')}
+                  </button>
+                </div>
+              </Empty>
+            ) : (
+              <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                {servedBatches.map((b) => renderDishCard(b, { clickable: false }))}
               </div>
             )}
           </>
@@ -620,6 +678,26 @@ export default function ManageDishesPage() {
                         <option value="persons">{t('dishes.unitPersons')}</option>
                         <option value="kg">{t('dishes.unitKg')}</option>
                       </select>
+                      <div className="inline-flex rounded-lg border border-stone-200 bg-stone-50 p-0.5 text-[12px] font-bold">
+                        <button
+                          type="button"
+                          onClick={() => updateCookRow(idx, { cookMode: 'bulk' })}
+                          className={`rounded-md px-2 py-1 ${
+                            row.cookMode !== 'serve_now' ? 'bg-emerald-600 text-white' : 'text-stone-600'
+                          }`}
+                        >
+                          {t('dishes.modeBulk')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateCookRow(idx, { cookMode: 'serve_now' })}
+                          className={`rounded-md px-2 py-1 ${
+                            row.cookMode === 'serve_now' ? 'bg-sky-600 text-white' : 'text-stone-600'
+                          }`}
+                        >
+                          {t('dishes.modeServeNow')}
+                        </button>
+                      </div>
                     </div>
 
                     {/* Edit default ingredients popup */}
@@ -779,7 +857,16 @@ export default function ManageDishesPage() {
 
             {actionErr && <p className="text-[14px] font-semibold text-brand-600">⚠ {actionErr}</p>}
 
-            <div className="grid grid-cols-2 gap-3 pt-1">
+            <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-3">
+              <button
+                type="button"
+                disabled={actionSaveState === 'saving'}
+                onClick={() => submitBatchAction('use')}
+                className="btn bg-sky-600 text-white hover:bg-sky-700"
+              >
+                <Check className="size-4" />
+                {t('dishes.markUsedBtn')}
+              </button>
               <button
                 type="button"
                 disabled={actionSaveState === 'saving'}
