@@ -78,11 +78,6 @@ export function PurchaseBillForm({ onSaved, compact = false }) {
     return round(Math.max(0, Number(paidInput) || 0), 2)
   }, [hasCustomPaid, paidInput, subtotal])
 
-  const discountAmount = useMemo(
-    () => (hasCustomPaid ? Math.max(0, round(subtotal - netTotal, 2)) : 0),
-    [hasCustomPaid, subtotal, netTotal],
-  )
-
   const addItem = (item) => {
     setErr('')
     setSearchQ('')
@@ -214,7 +209,7 @@ export function PurchaseBillForm({ onSaved, compact = false }) {
     <>
     <form onSubmit={handleSave} className="space-y-4">
       {/* Supplier & Bill Note */}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2">
         <select
           value={supplierId}
           onChange={(e) => setSupplierId(e.target.value)}
@@ -300,9 +295,9 @@ export function PurchaseBillForm({ onSaved, compact = false }) {
           )}
         </div>
 
-        <button type="button" onClick={() => setPickerOpen(true)} className="btn-accent min-h-11 shrink-0 px-3.5 text-[14px]">
-          <Plus className="size-4" />
-          <span className="hidden sm:inline">{t('purchases.addItem')}</span>
+        <button type="button" onClick={() => setPickerOpen(true)} className="btn-accent min-h-11 shrink-0 px-3.5 text-[14px] whitespace-nowrap">
+          <Plus className="size-4 shrink-0" />
+          <span>{t('purchases.addItem')}</span>
         </button>
       </div>
 
@@ -334,105 +329,121 @@ export function PurchaseBillForm({ onSaved, compact = false }) {
                 return (
                   <div
                     key={l.item._id}
-                    className="flex flex-wrap items-center gap-2 px-3 py-2 sm:flex-nowrap"
+                    className="flex items-center gap-2.5 px-2.5 py-2.5 sm:px-3 sm:py-2"
                   >
-                    <div className="flex min-w-[150px] flex-1 items-center gap-2">
-                      <Pic src={l.item.photo} size="xs" />
-                      <div className="min-w-0 flex-1 leading-tight">
-                        <p className="truncate text-[14px] font-bold text-ink">{nameOf(l.item.name)}</p>
-                        <p className="truncate text-[11px] text-stone-500 tabular">
-                          <span className={l.item.low ? 'font-semibold text-amber-700' : ''}>
-                            {fmtNum(l.item.stock)} {unitLbl}
-                          </span>
-                          {q > 0 && (
-                            <span className="font-bold text-emerald-700">
-                              {' '}→ {fmtNum(nextStock)} {unitLbl}
+                    <Pic
+                      src={l.item.photo}
+                      size="md"
+                      className="size-16 shrink-0 rounded-xl sm:size-11"
+                    />
+                    <div className="min-w-0 flex-1 space-y-1.5 sm:flex sm:items-center sm:gap-2 sm:space-y-0">
+                      <div className="flex items-start justify-between gap-2 sm:min-w-[140px] sm:flex-1 sm:items-center">
+                        <div className="min-w-0 flex-1 leading-tight">
+                          <p className="truncate text-[14px] font-bold text-ink">{nameOf(l.item.name)}</p>
+                          <p className="truncate text-[12px] text-stone-500 tabular">
+                            <span className={l.item.low ? 'font-semibold text-amber-700' : ''}>
+                              {fmtNum(l.item.stock)} {unitLbl}
                             </span>
-                          )}
-                        </p>
+                            {q > 0 && (
+                              <span className="font-bold text-emerald-700">
+                                {' '}→ {fmtNum(nextStock)} {unitLbl}
+                              </span>
+                            )}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeLine(idx)}
+                          className="grid size-7 shrink-0 place-items-center rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600 sm:hidden"
+                          aria-label={t('common.remove')}
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
                       </div>
-                    </div>
 
-                    <div className="flex w-28 shrink-0 items-center justify-end gap-1">
-                      {packSize > 0 ? (
-                        <>
-                          <input
-                            type="number"
-                            inputMode="numeric"
-                            min="0"
-                            step="1"
-                            value={l.racks}
-                            onChange={(e) => updateLine(idx, { racks: e.target.value })}
-                            className={`${smallInput} w-12`}
-                            placeholder={l.item.packUnit || 'rk'}
-                            title={t('purchases.racks')}
-                          />
-                          <input
-                            type="number"
-                            inputMode="numeric"
-                            min="0"
-                            step="1"
-                            value={l.loose}
-                            onChange={(e) => updateLine(idx, { loose: e.target.value })}
-                            className={`${smallInput} w-12`}
-                            placeholder={`+${unitLbl}`}
-                            title={t('purchases.looseCount')}
-                          />
-                        </>
-                      ) : (
-                        <>
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:flex-nowrap sm:justify-end sm:gap-2">
+                        <div className="flex shrink-0 items-center gap-1 sm:w-28 sm:justify-end">
+                          {packSize > 0 ? (
+                            <>
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                min="0"
+                                step="1"
+                                value={l.racks}
+                                onChange={(e) => updateLine(idx, { racks: e.target.value })}
+                                className={`${smallInput} w-12`}
+                                placeholder={l.item.packUnit || 'rk'}
+                                title={t('purchases.racks')}
+                              />
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                min="0"
+                                step="1"
+                                value={l.loose}
+                                onChange={(e) => updateLine(idx, { loose: e.target.value })}
+                                className={`${smallInput} w-12`}
+                                placeholder={`+${unitLbl}`}
+                                title={t('purchases.looseCount')}
+                              />
+                            </>
+                          ) : (
+                            <>
+                              <input
+                                type="number"
+                                inputMode="decimal"
+                                min="0"
+                                step="any"
+                                value={l.qty}
+                                onChange={(e) => updateLine(idx, { qty: e.target.value })}
+                                className={`${smallInput} w-16 sm:w-20`}
+                                placeholder="0"
+                                aria-label={`${nameOf(l.item.name)} ${t('common.qty')}`}
+                              />
+                              <span className="text-[12px] font-semibold text-stone-500 sm:w-7">{unitLbl}</span>
+                            </>
+                          )}
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-1 sm:w-32 sm:justify-end">
                           <input
                             type="number"
                             inputMode="decimal"
                             min="0"
                             step="any"
-                            value={l.qty}
-                            onChange={(e) => updateLine(idx, { qty: e.target.value })}
-                            className={`${smallInput} w-20`}
+                            value={l.priceMode === 'amount' ? l.amount : l.unitPrice}
+                            onChange={(e) =>
+                              updateLine(idx, l.priceMode === 'amount' ? { amount: e.target.value } : { unitPrice: e.target.value })
+                            }
+                            className={`${smallInput} w-16 sm:w-20`}
                             placeholder="0"
-                            aria-label={`${nameOf(l.item.name)} ${t('common.qty')}`}
+                            aria-label={l.priceMode === 'amount' ? t('purchases.totalAmount') : t('purchases.pricePer', { unit: unitLbl })}
                           />
-                          <span className="w-7 text-[12px] font-semibold text-stone-500">{unitLbl}</span>
-                        </>
-                      )}
-                    </div>
+                          <button
+                            type="button"
+                            onClick={() => updateLine(idx, { priceMode: l.priceMode === 'amount' ? 'unit' : 'amount' })}
+                            title={l.priceMode === 'amount' ? t('purchases.totalAmount') : t('purchases.pricePer', { unit: unitLbl })}
+                            className="h-8 w-9 shrink-0 rounded-lg border border-stone-200 bg-stone-50 text-[11px] font-bold text-saffron-700 hover:border-saffron-400 sm:w-10"
+                          >
+                            {l.priceMode === 'amount' ? 'Tot' : `/${unitLbl}`}
+                          </button>
+                        </div>
 
-                    <div className="flex w-32 shrink-0 items-center justify-end gap-1">
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        min="0"
-                        step="any"
-                        value={l.priceMode === 'amount' ? l.amount : l.unitPrice}
-                        onChange={(e) =>
-                          updateLine(idx, l.priceMode === 'amount' ? { amount: e.target.value } : { unitPrice: e.target.value })
-                        }
-                        className={`${smallInput} w-20`}
-                        placeholder="0"
-                        aria-label={l.priceMode === 'amount' ? t('purchases.totalAmount') : t('purchases.pricePer', { unit: unitLbl })}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => updateLine(idx, { priceMode: l.priceMode === 'amount' ? 'unit' : 'amount' })}
-                        title={l.priceMode === 'amount' ? t('purchases.totalAmount') : t('purchases.pricePer', { unit: unitLbl })}
-                        className="h-8 w-10 shrink-0 rounded-lg border border-stone-200 bg-stone-50 text-[11px] font-bold text-saffron-700 hover:border-saffron-400"
-                      >
-                        {l.priceMode === 'amount' ? 'Tot' : `/${unitLbl}`}
-                      </button>
-                    </div>
+                        <div className="shrink-0 text-right text-[14px] font-extrabold text-saffron-700 tabular sm:w-20">
+                          {fmtMoney(amt)}
+                        </div>
 
-                    <div className="w-20 shrink-0 text-right text-[14px] font-extrabold text-saffron-700 tabular">
-                      {fmtMoney(amt)}
+                        <button
+                          type="button"
+                          onClick={() => removeLine(idx)}
+                          className="hidden size-7 shrink-0 place-items-center rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600 sm:grid"
+                          aria-label={t('common.remove')}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
+                      </div>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => removeLine(idx)}
-                      className="grid size-7 shrink-0 place-items-center rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600"
-                      aria-label={t('common.remove')}
-                    >
-                      <Trash2 className="size-3.5" />
-                    </button>
                   </div>
                 )
               })}
@@ -441,40 +452,23 @@ export function PurchaseBillForm({ onSaved, compact = false }) {
         )}
       </div>
 
-      {/* Totals & Final amount paid */}
-      <div className="space-y-2 rounded-2xl border border-saffron-200 bg-saffron-50/60 p-3.5">
-        <div className="flex items-center justify-between text-[14px] text-stone-600 tabular">
-          <span>{t('purchases.subtotal')}</span>
-          <span className="font-semibold">{fmtMoney(subtotal)}</span>
+      {/* Final bill (compact single editable row) */}
+      <div className="flex items-center justify-between gap-2 rounded-2xl border border-saffron-200 bg-saffron-50/60 px-3.5 py-2">
+        <span className="text-[15px] font-extrabold text-ink">{t('purchases.netTotal')}</span>
+        <div className="flex items-center gap-1.5">
+          <span className="text-[15px] font-bold text-stone-500">₹</span>
+          <input
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="any"
+            value={paidInput}
+            onChange={(e) => setPaidInput(e.target.value)}
+            className="h-9 w-28 rounded-xl border border-saffron-300 bg-white px-2.5 text-right text-[16px] font-extrabold text-saffron-700 outline-none focus:border-saffron-500 focus:ring-2 focus:ring-saffron-500/15 tabular"
+            placeholder={subtotal ? String(subtotal) : '0'}
+            aria-label={t('purchases.netTotal')}
+          />
         </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-saffron-200/80 pt-2">
-          <div>
-            <p className="text-[15px] font-extrabold text-ink">{t('purchases.netTotal')}</p>
-            <p className="text-[12px] text-stone-500">{t('purchases.paidHint')}</p>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-[15px] font-bold text-stone-500">₹</span>
-            <input
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="any"
-              value={paidInput}
-              onChange={(e) => setPaidInput(e.target.value)}
-              className="h-10 w-32 rounded-xl border border-saffron-300 bg-white px-3 text-right text-[17px] font-extrabold text-saffron-700 outline-none focus:border-saffron-500 focus:ring-2 focus:ring-saffron-500/15 tabular"
-              placeholder={subtotal ? String(subtotal) : '0'}
-              aria-label={t('purchases.netTotal')}
-            />
-          </div>
-        </div>
-
-        {discountAmount > 0 && (
-          <div className="flex items-center justify-between text-[13px] font-semibold text-emerald-700 tabular">
-            <span>{t('purchases.discount')}</span>
-            <span>−{fmtMoney(discountAmount)}</span>
-          </div>
-        )}
       </div>
 
       {err && <p className="text-[15px] font-semibold text-brand-600">⚠ {err}</p>}

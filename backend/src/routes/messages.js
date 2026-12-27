@@ -23,18 +23,17 @@ const VOICE_MIMES = new Map([
 
 function saveVoiceNote(dataUrl) {
   if (!dataUrl || typeof dataUrl !== 'string') return '';
-  const match = dataUrl.trim().match(/^data:(audio\/[a-z0-9.+-]+)(?:;[^,]*)?;base64,([A-Za-z0-9+/=\s]+)$/i);
+  const trimmed = dataUrl.trim();
+  const match = trimmed.match(/^data:(audio\/[a-z0-9.+-]+)(?:;[^,]*)?;base64,([A-Za-z0-9+/=\s]+)$/i);
   if (!match) throw badRequest('Invalid voice note audio', 'voiceNoteData');
   const mime = match[1].toLowerCase();
-  const ext = VOICE_MIMES.get(mime) || '.webm';
-  const buf = Buffer.from(match[2].replace(/\s+/g, ''), 'base64');
-  if (buf.length < 100 || buf.length > 4 * 1024 * 1024) {
-    throw badRequest('Voice note is too large (max 4MB)', 'voiceNoteData');
+  const base64 = match[2].replace(/\s+/g, '');
+  const buf = Buffer.from(base64, 'base64');
+  if (buf.length < 100 || buf.length > 3 * 1024 * 1024) {
+    throw badRequest('Voice note is too large (max 3MB)', 'voiceNoteData');
   }
-  fs.mkdirSync(VOICE_DIR, { recursive: true });
-  const filename = `note-${Date.now()}-${crypto.randomBytes(3).toString('hex')}${ext}`;
-  fs.writeFileSync(path.join(VOICE_DIR, filename), buf);
-  return `/voice-notes/${filename}`;
+  // Store as a data URL in MongoDB so playback works across devices and ephemeral cloud hosts.
+  return `data:${mime};base64,${base64}`;
 }
 
 function removeVoiceNoteFile(voiceNote) {

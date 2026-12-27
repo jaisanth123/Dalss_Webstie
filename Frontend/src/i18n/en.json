@@ -448,6 +448,7 @@
     "tasksCardSubtitleManager": "Assign tasks, set timelines & push alerts",
     "tasksCardSubtitleStaff": "View tasks & mark in progress or done",
     "openTasks": "Open tasks",
+    "activeTab": "Active",
     "activeCount": "{{count}} active",
     "allClear": "All caught up",
     "okay": "Okay",

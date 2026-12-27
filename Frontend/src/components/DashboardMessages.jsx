@@ -67,6 +67,76 @@ function formatRecTime(sec) {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
+function encodeWavFromFloat32(samples, sampleRate) {
+  const buf = new ArrayBuffer(44 + samples.length * 2)
+  const view = new DataView(buf)
+  const writeStr = (offset, str) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i))
+  }
+  writeStr(0, 'RIFF')
+  view.setUint32(4, 36 + samples.length * 2, true)
+  writeStr(8, 'WAVE')
+  writeStr(12, 'fmt ')
+  view.setUint32(16, 16, true) // PCM chunk size
+  view.setUint16(20, 1, true) // PCM format
+  view.setUint16(22, 1, true) // mono
+  view.setUint32(24, sampleRate, true)
+  view.setUint32(28, sampleRate * 2, true)
+  view.setUint16(32, 2, true)
+  view.setUint16(34, 16, true)
+  writeStr(36, 'data')
+  view.setUint32(40, samples.length * 2, true)
+  let offset = 44
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]))
+    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true)
+    offset += 2
+  }
+  return new Blob([buf], { type: 'audio/wav' })
+}
+
+async function blobToUniversalAudioDataUrl(blob) {
+  let finalBlob = blob
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext
+    if (AudioCtx) {
+      const ctx = new AudioCtx()
+      try {
+        const arr = await blob.arrayBuffer()
+        const decoded = await ctx.decodeAudioData(arr)
+        const targetRate = 16000
+        let monoSamples
+        let usedRate = decoded.sampleRate
+        if (typeof OfflineAudioContext !== 'undefined') {
+          const frameCount = Math.max(1, Math.ceil(decoded.duration * targetRate))
+          const offline = new OfflineAudioContext(1, frameCount, targetRate)
+          const src = offline.createBufferSource()
+          src.buffer = decoded
+          src.connect(offline.destination)
+          src.start(0)
+          const rendered = await offline.startRendering()
+          monoSamples = rendered.getChannelData(0)
+          usedRate = targetRate
+        } else {
+          monoSamples = decoded.getChannelData(0)
+        }
+        finalBlob = encodeWavFromFloat32(monoSamples, usedRate)
+      } finally {
+        ctx.close?.().catch?.(() => {})
+      }
+    }
+  } catch {
+    // Fallback to original recorded blob if decodeAudioData is unavailable
+  }
+
+  return new Promise((resolve) => {
+    const reader = new FileReader()
+    reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : '')
+    reader.onerror = () => resolve('')
+    reader.readAsDataURL(finalBlob)
+  })
+}
+
 export function DashboardTasksProvider({ children }) {
   const { t, i18n } = useTranslation()
   const { isManager } = useAuth()
@@ -74,6 +144,7 @@ export function DashboardTasksProvider({ children }) {
   const [saveState, runSave] = useSaveState()
 
   const [open, setOpen] = useState(false)
+  const [statusTab, setStatusTab] = useState('active')
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -141,6 +212,7 @@ export function DashboardTasksProvider({ children }) {
       toast.error(t('managerMessages.voiceNotSupported'))
       return
     }
+    stopTracks()
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       mediaStreamRef.current = stream
@@ -154,28 +226,25 @@ export function DashboardTasksProvider({ children }) {
       recorder.ondataavailable = (ev) => {
         if (ev.data && ev.data.size > 0) chunksRef.current.push(ev.data)
       }
-      recorder.onstop = () => {
+      recorder.onstop = async () => {
         const elapsed = Math.max(1, Math.round((Date.now() - recStartRef.current) / 1000))
         setVoiceDuration(elapsed)
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' })
-        const reader = new FileReader()
-        reader.onloadend = () => {
-          if (typeof reader.result === 'string') setVoiceNoteData(reader.result)
-        }
-        reader.readAsDataURL(blob)
         stopTracks()
         setRecording(false)
+        const dataUrl = await blobToUniversalAudioDataUrl(blob)
+        if (dataUrl) setVoiceNoteData(dataUrl)
       }
 
-      recorder.start()
       recStartRef.current = Date.now()
+      recorder.start()
       setVoiceNoteData('')
       setVoiceDuration(0)
       setRecSeconds(0)
       setRecording(true)
       recTimerRef.current = setInterval(() => {
         setRecSeconds(Math.floor((Date.now() - recStartRef.current) / 1000))
-      }, 500)
+      }, 250)
     } catch {
       stopTracks()
       toast.error(t('managerMessages.micDenied'))
@@ -192,12 +261,19 @@ export function DashboardTasksProvider({ children }) {
 
   const counts = useMemo(
     () => ({
+      active: messages.filter((m) => m.status !== 'done').length,
       pending: messages.filter((m) => m.status === 'pending').length,
       in_progress: messages.filter((m) => m.status === 'in_progress').length,
       done: messages.filter((m) => m.status === 'done').length,
     }),
     [messages],
   )
+
+  const filteredMessages = useMemo(() => {
+    if (statusTab === 'in_progress') return messages.filter((m) => m.status === 'in_progress')
+    if (statusTab === 'done') return messages.filter((m) => m.status === 'done')
+    return activeMessages
+  }, [activeMessages, messages, statusTab])
 
   const urgentTickerTasks = useMemo(
     () =>
@@ -506,12 +582,26 @@ export function DashboardTasksProvider({ children }) {
       >
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-2.5">
-            {['pending', 'in_progress', 'done'].map((status) => (
-              <div key={status} className={`rounded-xl border border-stone-200 border-l-4 ${summaryBorderStyles[status]} bg-white px-3 py-2`}>
-                <p className="text-[20px] font-extrabold leading-none text-ink tabular">{counts[status]}</p>
-                <p className="mt-1 text-[12px] font-semibold text-stone-500">{statusLabel(status)}</p>
-              </div>
-            ))}
+            {[
+              { id: 'active', label: t('managerMessages.activeTab'), count: counts.active, border: summaryBorderStyles.pending, activeRing: 'ring-2 ring-amber-400 bg-amber-50/50' },
+              { id: 'in_progress', label: statusLabel('in_progress'), count: counts.in_progress, border: summaryBorderStyles.in_progress, activeRing: 'ring-2 ring-sky-400 bg-sky-50/50' },
+              { id: 'done', label: statusLabel('done'), count: counts.done, border: summaryBorderStyles.done, activeRing: 'ring-2 ring-emerald-400 bg-emerald-50/50' },
+            ].map((tab) => {
+              const selected = statusTab === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setStatusTab(tab.id)}
+                  className={`rounded-xl border border-stone-200 border-l-4 ${tab.border} px-3 py-2 text-left transition ${
+                    selected ? tab.activeRing : 'bg-white hover:bg-stone-50'
+                  }`}
+                >
+                  <p className="text-[20px] font-extrabold leading-none text-ink tabular">{tab.count}</p>
+                  <p className="mt-1 text-[12px] font-semibold text-stone-600">{tab.label}</p>
+                </button>
+              )
+            })}
           </div>
 
           {isManager ? (
@@ -638,11 +728,11 @@ export function DashboardTasksProvider({ children }) {
               <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
                 {loading ? (
                   <p className="p-5 text-[14px] text-stone-500">{t('managerMessages.loading')}</p>
-                ) : messages.length === 0 ? (
+                ) : filteredMessages.length === 0 ? (
                   <div className="p-4"><Empty icon={MessageSquareText}>{t('managerMessages.noMessages')}</Empty></div>
                 ) : (
                   <div className="max-h-[42vh] divide-y divide-stone-100 overflow-y-auto">
-                    {messages.map((message) => (
+                    {filteredMessages.map((message) => (
                       <article
                         key={message._id}
                         className={`flex flex-col gap-2.5 border-l-4 px-4 py-3.5 sm:flex-row sm:items-start ${urgencyLeftBorder[message.category || 'task']}`}
@@ -708,11 +798,11 @@ export function DashboardTasksProvider({ children }) {
                 <p className="p-5 text-[14px] text-stone-500">{t('managerMessages.loading')}</p>
               ) : loadError ? (
                 <p className="p-5 text-[14px] text-rose-700">{loadError}</p>
-              ) : messages.length === 0 ? (
+              ) : filteredMessages.length === 0 ? (
                 <div className="p-4"><Empty icon={MessageSquareText}>{t('managerMessages.noMessages')}</Empty></div>
               ) : (
                 <div className="max-h-[55vh] divide-y divide-stone-100 overflow-y-auto">
-                  {messages.map((message) => (
+                  {filteredMessages.map((message) => (
                     <article
                       key={message._id}
                       className={`flex flex-col gap-3 border-l-4 px-4 py-3.5 sm:flex-row sm:items-start ${urgencyLeftBorder[message.category || 'task']}`}

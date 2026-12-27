@@ -8,7 +8,7 @@ const managerMessageSchema = new mongoose.Schema(
     category: { type: String, enum: ['general', 'task', 'reminder', 'urgent'], default: 'task', required: true },
     title: { type: String, default: '', trim: true, maxlength: 120 },
     body: { type: String, default: '', trim: true, maxlength: 2000 },
-    voiceNote: { type: String, default: '', maxlength: 500 },
+    voiceNote: { type: String, default: '', maxlength: 4 * 1024 * 1024 },
     voiceDuration: { type: Number, default: 0, min: 0 },
     status: { type: String, enum: ['pending', 'in_progress', 'done'], default: 'pending', required: true },
     dueAt: { type: Date, default: null },

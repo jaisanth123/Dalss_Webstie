@@ -14,36 +14,30 @@ export function VoicePlayer({ src, duration: knownDuration = 0, className = '' }
   const audioRef = useRef(null)
   const [playing, setPlaying] = useState(false)
   const [current, setCurrent] = useState(0)
-  const [duration, setDuration] = useState(() => (knownDuration > 0 ? knownDuration : 0))
+  const [audioDuration, setAudioDuration] = useState(0)
+  const [audioError, setAudioError] = useState(false)
 
   useEffect(() => {
     const audio = audioRef.current
     if (!audio) return
-    let fixingDuration = false
+
+    const resetId = setTimeout(() => {
+      setPlaying(false)
+      setCurrent(0)
+      setAudioDuration(0)
+      setAudioError(false)
+    }, 0)
 
     const syncDuration = () => {
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
-        setDuration(audio.duration)
-      } else if (audio.duration === Infinity && !fixingDuration) {
-        // Fix Chrome MediaRecorder WebM missing duration header
-        fixingDuration = true
-        audio.currentTime = 1e7
+        setAudioDuration(audio.duration)
       }
     }
 
     const onTimeUpdate = () => {
-      if (fixingDuration) {
-        fixingDuration = false
-        if (Number.isFinite(audio.duration) && audio.duration > 0) {
-          setDuration(audio.duration)
-        }
-        audio.currentTime = 0
-        setCurrent(0)
-        return
-      }
       setCurrent(audio.currentTime || 0)
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
-        setDuration(audio.duration)
+        setAudioDuration(audio.duration)
       }
     }
 
@@ -54,7 +48,14 @@ export function VoicePlayer({ src, duration: knownDuration = 0, className = '' }
     }
 
     const onPause = () => setPlaying(false)
-    const onPlay = () => setPlaying(true)
+    const onPlay = () => {
+      setAudioError(false)
+      setPlaying(true)
+    }
+    const onError = () => {
+      setPlaying(false)
+      setAudioError(true)
+    }
 
     audio.addEventListener('loadedmetadata', syncDuration)
     audio.addEventListener('durationchange', syncDuration)
@@ -62,16 +63,23 @@ export function VoicePlayer({ src, duration: knownDuration = 0, className = '' }
     audio.addEventListener('ended', onEnded)
     audio.addEventListener('pause', onPause)
     audio.addEventListener('play', onPlay)
+    audio.addEventListener('error', onError)
+    audio.load()
 
     return () => {
+      clearTimeout(resetId)
+      audio.pause()
       audio.removeEventListener('loadedmetadata', syncDuration)
       audio.removeEventListener('durationchange', syncDuration)
       audio.removeEventListener('timeupdate', onTimeUpdate)
       audio.removeEventListener('ended', onEnded)
       audio.removeEventListener('pause', onPause)
       audio.removeEventListener('play', onPlay)
+      audio.removeEventListener('error', onError)
     }
   }, [src])
+
+  const effectiveDuration = audioDuration > 0 ? audioDuration : knownDuration > 0 ? knownDuration : 0
 
   const togglePlay = (e) => {
     e.stopPropagation()
@@ -80,30 +88,41 @@ export function VoicePlayer({ src, duration: knownDuration = 0, className = '' }
     if (playing) {
       audio.pause()
     } else {
-      audio.play().catch(() => {})
+      setAudioError(false)
+      if (audio.ended || (effectiveDuration > 0 && audio.currentTime >= effectiveDuration - 0.1)) {
+        audio.currentTime = 0
+      }
+      const p = audio.play()
+      if (p?.catch) {
+        p.catch(() => {
+          setPlaying(false)
+          setAudioError(true)
+        })
+      }
     }
   }
 
   const seek = (e) => {
     e.stopPropagation()
     const audio = audioRef.current
-    if (!audio || !duration) return
+    if (!audio || !effectiveDuration) return
     const rect = e.currentTarget.getBoundingClientRect()
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
-    const target = ratio * duration
+    const target = ratio * effectiveDuration
     audio.currentTime = target
     setCurrent(target)
   }
 
-  const effectiveDuration = duration > 0 ? duration : knownDuration
   const pct = effectiveDuration > 0 ? Math.min(100, (current / effectiveDuration) * 100) : 0
 
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className={`flex items-center gap-2.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 ${className}`}
+      className={`flex items-center gap-2.5 rounded-xl border px-2.5 py-1.5 ${
+        audioError ? 'border-rose-200 bg-rose-50/70' : 'border-stone-200 bg-stone-50'
+      } ${className}`}
     >
-      <audio ref={audioRef} src={mediaUrl(src)} preload="metadata" className="hidden" />
+      <audio ref={audioRef} src={mediaUrl(src)} preload="auto" playsInline className="hidden" />
       <button
         type="button"
         onClick={togglePlay}

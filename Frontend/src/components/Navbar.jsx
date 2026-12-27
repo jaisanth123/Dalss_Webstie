@@ -7,7 +7,6 @@ import {
   CalendarCheck,
   ChefHat,
   CloudOff,
-  HelpCircle,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -19,23 +18,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
-import { HelpModal } from './HelpModal'
 import { Logo } from './ui'
-
-const HELP_TOPIC = {
-  '/kitchen': 'home',
-  '/purchases': 'purchases',
-  '/used': 'used',
-  '/dishes': 'dishes',
-  '/wastage': 'wastage',
-  '/dashboard': 'dashboard',
-  '/stock': 'stock',
-  '/report': 'report',
-  '/recipes': 'recipes',
-  '/suppliers': 'suppliers',
-  '/staff': 'staff',
-  '/attendance': 'staff',
-}
 
 export function LanguageSwitch({ className = '' }) {
   const { i18n } = useTranslation()
@@ -85,7 +68,6 @@ export function AppShell({ children }) {
   const [mobileOpenPath, setMobileOpenPath] = useState(null)
   const mobileOpen = mobileOpenPath === pathname
   const setMobileOpen = (open) => setMobileOpenPath(open ? pathname : null)
-  const [helpOpen, setHelpOpen] = useState(false)
   const [actionSlot, setActionSlot] = useState(null)
 
   useEffect(() => {
@@ -116,7 +98,6 @@ export function AppShell({ children }) {
         ]
       : []),
   ]
-  const topic = HELP_TOPIC[pathname] || 'stock'
   const homeTo = '/dashboard'
 
   const renderNavLinks = (expanded) => (
@@ -228,17 +209,9 @@ export function AppShell({ children }) {
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => setHelpOpen(true)}
-              className="grid size-11 shrink-0 place-items-center rounded-xl border border-stone-200 bg-white text-stone-600 hover:bg-stone-100 hover:text-ink"
-              aria-label={t('common.help')}
-              title={t('common.help')}
-            >
-              <HelpCircle className="size-5" />
-            </button>
-
-            <LanguageSwitch />
+            <div className="hidden lg:block">
+              <LanguageSwitch />
+            </div>
 
             <div className="hidden items-center gap-2 rounded-xl border border-stone-200 bg-stone-50/80 py-1 pl-1.5 pr-1 lg:flex">
               <span
@@ -330,6 +303,9 @@ export function AppShell({ children }) {
                 <X className="size-5" />
               </button>
             </div>
+            <div className="border-b border-stone-100 px-3 py-2.5">
+              <LanguageSwitch className="w-full justify-center" />
+            </div>
             {renderNavLinks(true)}
             {renderUserFooter(true)}
           </aside>
@@ -340,8 +316,6 @@ export function AppShell({ children }) {
           <main key={pathname} className="min-w-0 flex-1 animate-page">{children}</main>
         </HeaderActionSlotContext.Provider>
       </div>
-
-      <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} topic={topic} />
     </div>
   )
 }

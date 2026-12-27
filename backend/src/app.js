@@ -23,6 +23,7 @@ function createApp() {
       // The SPA may load emoji/fonts/images from elsewhere; keep CSP off to avoid breaking it.
       contentSecurityPolicy: false,
       crossOriginEmbedderPolicy: false,
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
     })
   );
   app.use(
@@ -87,7 +88,7 @@ function createApp() {
   if (fs.existsSync(path.join(dist, 'index.html'))) {
     app.use(express.static(dist, { index: false, maxAge: '1h' }));
     app.use((req, res, next) => {
-      if ((req.method !== 'GET' && req.method !== 'HEAD') || req.path.startsWith('/api')) return next();
+      if ((req.method !== 'GET' && req.method !== 'HEAD') || req.path.startsWith('/api') || req.path.startsWith('/assets/')) return next();
       res.set('Cache-Control', 'no-cache');
       res.sendFile(path.join(dist, 'index.html'));
     });

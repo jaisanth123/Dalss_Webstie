@@ -7,26 +7,44 @@ import { DataProvider } from './context/DataContext'
 import { ToastProvider } from './context/ToastContext'
 import { AppShell } from './components/Navbar'
 import { FullScreenLoader, PageLoader, RouteProgress, SplashDone } from './components/LogoLoader'
+import { tokenStore } from './lib/api'
+
+// Retry lazy-loaded route chunks once if a new build replaced the asset hashes.
+const lazyRetry = (loader) =>
+  lazy(() =>
+    loader().catch((err) => {
+      const key = 'dalss.chunk_reload'
+      if (!sessionStorage.getItem(key)) {
+        sessionStorage.setItem(key, '1')
+        window.location.reload()
+        return new Promise(() => {})
+      }
+      sessionStorage.removeItem(key)
+      throw err
+    }),
+  )
 
 // Each page is its own chunk: faster first load, and the brand loader plays while a page loads.
-const LoginPage = lazy(() => import('./pages/LoginPage'))
-const KitchenHome = lazy(() => import('./pages/KitchenHome'))
-const PurchasesPage = lazy(() => import('./pages/PurchasesPage'))
-const UsedTodayPage = lazy(() => import('./pages/UsedTodayPage'))
-const DishesMadePage = lazy(() => import('./pages/DishesMadePage'))
-const WastagePage = lazy(() => import('./pages/WastagePage'))
-const DashboardPage = lazy(() => import('./pages/DashboardPage'))
-const StockLevelsPage = lazy(() => import('./pages/StockLevelsPage'))
-const StockDetailPage = lazy(() => import('./pages/StockDetailPage'))
-const DailyCostReportPage = lazy(() => import('./pages/DailyCostReportPage'))
-const DishesRecipesPage = lazy(() => import('./pages/DishesRecipesPage'))
-const ManageDishesPage = lazy(() => import('./pages/ManageDishesPage'))
-const SuppliersPage = lazy(() => import('./pages/SuppliersPage'))
-const StaffPage = lazy(() => import('./pages/StaffPage'))
-const AttendancePage = lazy(() => import('./pages/AttendancePage'))
+const LoginPage = lazyRetry(() => import('./pages/LoginPage'))
+const KitchenHome = lazyRetry(() => import('./pages/KitchenHome'))
+const PurchasesPage = lazyRetry(() => import('./pages/PurchasesPage'))
+const UsedTodayPage = lazyRetry(() => import('./pages/UsedTodayPage'))
+const DishesMadePage = lazyRetry(() => import('./pages/DishesMadePage'))
+const WastagePage = lazyRetry(() => import('./pages/WastagePage'))
+const DashboardPage = lazyRetry(() => import('./pages/DashboardPage'))
+const StockLevelsPage = lazyRetry(() => import('./pages/StockLevelsPage'))
+const StockDetailPage = lazyRetry(() => import('./pages/StockDetailPage'))
+const DailyCostReportPage = lazyRetry(() => import('./pages/DailyCostReportPage'))
+const DishesRecipesPage = lazyRetry(() => import('./pages/DishesRecipesPage'))
+const ManageDishesPage = lazyRetry(() => import('./pages/ManageDishesPage'))
+const SuppliersPage = lazyRetry(() => import('./pages/SuppliersPage'))
+const StaffPage = lazyRetry(() => import('./pages/StaffPage'))
+const AttendancePage = lazyRetry(() => import('./pages/AttendancePage'))
 
 function RequireAuth({ children, managerOnly = false }) {
   const { user, ready, isManager } = useAuth()
+  const hasToken = Boolean(tokenStore.get())
+  if (!hasToken) return <Navigate to="/login" replace />
   if (!ready) return <FullScreenLoader />
   if (!user) return <Navigate to="/login" replace />
   if (managerOnly && !isManager) return <Navigate to="/dashboard" replace />
@@ -35,6 +53,7 @@ function RequireAuth({ children, managerOnly = false }) {
 
 function HomeRedirect() {
   const { user, ready } = useAuth()
+  if (!tokenStore.get()) return <Navigate to="/login" replace />
   if (!ready) return <FullScreenLoader />
   if (!user) return <Navigate to="/login" replace />
   return <Navigate to="/dashboard" replace />

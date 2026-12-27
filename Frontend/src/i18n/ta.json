@@ -448,6 +448,7 @@
     "tasksCardSubtitleManager": "பணிகள் அனுப்ப, காலக்கெடு அமைக்க & நினைவூட்ட",
     "tasksCardSubtitleStaff": "பணிகளைப் பார்த்து நடைபெறுகிறது / முடிந்தது எனக் குறிக்கவும்",
     "openTasks": "பணிகளைத் திற",
+    "activeTab": "செயலில்",
     "activeCount": "{{count}} நிலுவை",
     "allClear": "அனைத்தும் முடிந்தன",
     "okay": "சரி",
