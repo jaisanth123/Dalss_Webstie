@@ -10,6 +10,7 @@ export default defineConfig({
     proxy: {
       '/api': { target: 'http://localhost:5000', changeOrigin: true },
       '/food-images': { target: 'http://localhost:5000', changeOrigin: true },
+      '/voice-notes': { target: 'http://localhost:5000', changeOrigin: true },
     },
   },
   build: {

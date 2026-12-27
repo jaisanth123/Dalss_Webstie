@@ -37,6 +37,7 @@ import {
 } from '../components/ui'
 
 const CATS = ['groceries', 'vegetables', 'meat', 'dairy']
+const FILTER_CATS = ['all', ...CATS]
 const UNITS = ['kg', 'g', 'L', 'ml', 'pcs', 'pack']
 
 const BLANK_ITEM = {
@@ -139,7 +140,7 @@ export default function StockLevelsPage() {
   const nameOf = useName()
   const [saveState, runSave] = useSaveState()
 
-  const [cat, setCat] = useState('groceries')
+  const [cat, setCat] = useState('all')
   const [lowOnly, setLowOnly] = useState(false)
   const [q, setQ] = useState('')
 
@@ -189,10 +190,10 @@ export default function StockLevelsPage() {
   const [photoVariant, setPhotoVariant] = useState(0)
 
   const countsByCat = useMemo(() => {
-    const m = { groceries: 0, vegetables: 0, meat: 0, dairy: 0, low: 0 }
+    const m = { all: items.length, groceries: 0, vegetables: 0, meat: 0, dairy: 0, low: 0 }
     for (const it of items) {
       if (m[it.category] !== undefined) m[it.category]++
-      if (it.low && it.category === cat) m.low++
+      if (it.low && (cat === 'all' || it.category === cat)) m.low++
     }
     return m
   }, [items, cat])
@@ -201,7 +202,7 @@ export default function StockLevelsPage() {
     const term = q.trim().toLowerCase()
     return items
       .filter((it) => {
-        if (it.category !== cat) return false
+        if (cat !== 'all' && it.category !== cat) return false
         if (lowOnly && !it.low) return false
         if (!term) return true
         return (
@@ -414,7 +415,7 @@ export default function StockLevelsPage() {
     }).catch((ex) => toast.error(ex?.message || t('errors.generic')))
   }
 
-  const tabs = CATS.map((c) => ({ value: c, label: t(`categories.${c}`), count: countsByCat[c] }))
+  const tabs = FILTER_CATS.map((c) => ({ value: c, label: t(`categories.${c}`), count: countsByCat[c] }))
 
   return (
     <Page accent="core">

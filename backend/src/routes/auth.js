@@ -80,15 +80,17 @@ router.post(
   })
 );
 
-// POST /api/auth/default-login — 1-click login as the default normal user (non-manager)
+// POST /api/auth/default-login — 1-click login as the common "Cooks" account
 router.post(
   '/default-login',
   asyncHandler(async (req, res) => {
-    let user = await User.findOne({ active: true, role: { $ne: 'manager' } }).sort({ createdAt: 1 });
+    let user = await User.findOne({ name: 'Cooks', role: 'cook' });
     if (!user) {
-      // Fallback: create a default normal user if none exist
-      user = new User({ name: 'Staff', role: 'storekeeper', color: '#0891b2', lang: 'en', active: true });
+      user = new User({ name: 'Cooks', role: 'cook', color: '#ea580c', lang: 'en', active: true });
       await user.setPin('0000');
+      await user.save();
+    } else if (!user.active) {
+      user.active = true;
       await user.save();
     }
     res.json({ token: signToken(user), user: user.toJSON() });

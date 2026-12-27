@@ -1,7 +1,7 @@
 'use strict';
 const express = require('express');
 const { User } = require('../models');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requireRole } = require('../middleware/auth');
 const { requireBody, validateId, str, pin, bool } = require('../middleware/validate');
 const { asyncHandler, badRequest, notFound } = require('../utils/errors');
 
@@ -38,6 +38,7 @@ router.get(
 
 router.post(
   '/',
+  requireRole('manager'),
   requireBody,
   asyncHandler(async (req, res) => {
     const data = readUserBody(req.body, { creating: true });
@@ -51,6 +52,7 @@ router.post(
 
 router.put(
   '/:id',
+  requireRole('manager'),
   validateId(),
   requireBody,
   asyncHandler(async (req, res) => {
@@ -70,6 +72,7 @@ router.put(
 
 router.delete(
   '/:id',
+  requireRole('manager'),
   validateId(),
   asyncHandler(async (req, res) => {
     if (String(req.params.id) === String(req.user._id)) throw badRequest('You cannot deactivate yourself', 'id');

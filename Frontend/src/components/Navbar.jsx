@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  BarChart3,
   BookOpen,
   CalendarCheck,
   ChefHat,
@@ -13,6 +12,7 @@ import {
   LogOut,
   Menu,
   Package,
+  ShoppingBasket,
   Truck,
   Users,
   X,
@@ -106,11 +106,15 @@ export function AppShell({ children }) {
     { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
     { to: '/stock', label: t('nav.stock'), icon: Package },
     { to: '/recipes', label: t('nav.recipes'), icon: BookOpen },
-    { to: '/report', label: t('nav.report'), icon: BarChart3 },
-    { to: '/suppliers', label: t('nav.suppliers'), icon: Truck },
-    { to: '/staff', label: t('nav.staff'), icon: Users },
-    { to: '/kitchen', label: t('nav.kitchen'), icon: ChefHat },
-    ...(isManager ? [{ to: '/attendance', label: t('nav.attendance'), icon: CalendarCheck }] : []),
+    { to: '/purchases', label: t('purchases.newBill'), icon: ShoppingBasket },
+    ...(isManager
+      ? [
+          { to: '/suppliers', label: t('nav.suppliers'), icon: Truck },
+          { to: '/staff', label: t('nav.staff'), icon: Users },
+          { to: '/kitchen', label: t('nav.kitchen'), icon: ChefHat },
+          { to: '/attendance', label: t('nav.attendance'), icon: CalendarCheck },
+        ]
+      : []),
   ]
   const topic = HELP_TOPIC[pathname] || 'stock'
   const homeTo = '/dashboard'

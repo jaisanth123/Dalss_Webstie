@@ -11,13 +11,16 @@ const { fillBodyName } = require('../services/translate');
 const router = express.Router();
 router.use(requireAuth);
 
-const POP = { path: 'recipe.item', select: '_id name unit' };
+const POP = { path: 'recipe.item', select: '_id name unit photo' };
 
 async function readBody(body, creating) {
   const data = {};
   const name = readName(body.name, creating);
   if (name) data.name = name;
-  if (body.photo !== undefined) data.photo = str(body.photo, 'photo', { max: 2000 }) || '';
+  if (body.photo !== undefined) {
+    const isDataImg = typeof body.photo === 'string' && body.photo.trim().startsWith('data:image/');
+    data.photo = str(body.photo, 'photo', { max: isDataImg ? 4_000_000 : 2000 }) || '';
+  }
   const active = bool(body.active);
   if (active !== undefined) data.active = active;
   if (body.recipe !== undefined) {

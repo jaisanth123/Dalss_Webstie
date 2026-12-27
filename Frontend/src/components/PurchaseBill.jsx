@@ -157,15 +157,30 @@ export function PurchaseBillForm({ onSaved, compact = false }) {
 
   const handleSave = async (e) => {
     e.preventDefault()
-    if (!lines.length) return setErr(t('purchases.noLines'))
+    if (!lines.length) {
+      setErr(t('purchases.noLines'))
+      toast.error(t('purchases.noLines'))
+      return
+    }
     const prepared = []
     for (const l of lines) {
       const qty = lineQty(l)
       const amount = lineAmount(l)
-      const unitPrice = lineUnitPrice(l)
-      if (!(qty > 0)) return setErr(t('purchases.badQty'))
-      if (l.unitPrice === '' && l.amount === '') return setErr(t('purchases.badPrice'))
-      if (amount < 0 || unitPrice < 0) return setErr(t('purchases.badPrice'))
+      let unitPrice = lineUnitPrice(l)
+      if (!(qty > 0)) {
+        setErr(t('purchases.badQty'))
+        toast.error(t('purchases.badQty'))
+        return
+      }
+      if (amount < 0 || unitPrice < 0) {
+        setErr(t('purchases.badPrice'))
+        toast.error(t('purchases.badPrice'))
+        return
+      }
+      // If a single-item bill has no per-unit price entered but Final bill paid was entered, derive unitPrice
+      if (lines.length === 1 && l.unitPrice === '' && l.amount === '' && hasCustomPaid && netTotal > 0) {
+        unitPrice = round(netTotal / qty, 2)
+      }
       prepared.push({ item: l.item._id, qty, unitPrice })
     }
 

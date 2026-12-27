@@ -39,9 +39,12 @@ function createApp() {
   if (env.NODE_ENV !== 'test') app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
   app.use(express.json({ limit: '5mb' }));
 
-  // Serve locally cached food images (fetched once and saved on disk).
+  // Serve locally cached food images and task voice notes.
   fs.mkdirSync(FOOD_IMAGES_DIR, { recursive: true });
   app.use(PUBLIC_URL_PREFIX, express.static(FOOD_IMAGES_DIR, { maxAge: '30d' }));
+  const voiceDir = path.resolve(__dirname, '..', 'public', 'voice-notes');
+  fs.mkdirSync(voiceDir, { recursive: true });
+  app.use('/voice-notes', express.static(voiceDir, { maxAge: '30d' }));
 
   // Generous global limiter (a whole kitchen may share one IP).
   app.use(
@@ -72,6 +75,7 @@ function createApp() {
   app.use('/api/items', require('./routes/items'));
   app.use('/api/suppliers', require('./routes/suppliers'));
   app.use('/api/dishes', require('./routes/dishes'));
+  app.use('/api/cooked-dishes', require('./routes/cookedDishes'));
   app.use('/api/entries', require('./routes/entries'));
   app.use('/api/reports', require('./routes/reports'));
   app.use('/api/attendance', require('./routes/attendance'));

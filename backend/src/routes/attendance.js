@@ -19,7 +19,7 @@ router.get(
     if (!DATE_RE.test(date)) throw badRequest('Date must be YYYY-MM-DD', 'date');
 
     const [staff, records] = await Promise.all([
-      User.find({ active: true }).sort({ role: 1, name: 1 }).lean(),
+      User.find({ active: true, role: 'cook', name: { $ne: 'Cooks' } }).sort({ name: 1 }).lean(),
       Attendance.find({ date }).lean(),
     ]);
 

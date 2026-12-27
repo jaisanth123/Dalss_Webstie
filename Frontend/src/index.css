@@ -57,6 +57,19 @@
     from { background-position: -400px 0; }
     to { background-position: 400px 0; }
   }
+  @keyframes ticker {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+}
+
+.animate-ticker {
+  display: inline-flex;
+  width: max-content;
+  animation: ticker 24s linear infinite;
+}
+.animate-ticker:hover {
+  animation-play-state: paused;
 }
 
 /* Module accents: set data-accent on a page wrapper and use (--accent) utilities */

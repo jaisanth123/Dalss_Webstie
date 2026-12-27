@@ -71,7 +71,7 @@ export default function StaffPage() {
     }
   }
 
-  const activeStaff = (staff || []).filter((u) => u.active !== false)
+  const activeStaff = (staff || []).filter((u) => u.active !== false && u.name !== 'Cooks')
 
   return (
     <Page accent="core">

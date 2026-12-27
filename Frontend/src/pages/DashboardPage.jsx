@@ -2,15 +2,10 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  AlertTriangle,
   ArrowRight,
   CheckCircle2,
-  Flame,
-  IndianRupee,
   LayoutDashboard,
-  Package,
   ShoppingBasket,
-  Trash2,
 } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useData } from '../context/DataContext'
@@ -18,18 +13,14 @@ import { get } from '../lib/api'
 import { addDays, fmtMoney, fmtNum, fmtShortDay, fmtTime, isoDay } from '../lib/format'
 import { useFetch, useName, usePrefersReducedMotion } from '../lib/hooks'
 import { DateRangeBar } from '../components/DateRangeBar'
-import { PurchaseBillForm } from '../components/PurchaseBill'
-import { WasteForm } from '../components/WasteForm'
 import DashboardDishCard from '../components/DashboardDishCard'
-import DashboardMessages from '../components/DashboardMessages'
+import { DashboardTasksCard, DashboardTasksProvider, DashboardUrgentTicker } from '../components/DashboardMessages'
 import {
   Container,
-  CountUp,
   Page,
   PageHeader,
   Pic,
   SectionTitle,
-  Sheet,
   Skeleton,
   SkeletonList,
 } from '../components/ui'
@@ -41,8 +32,6 @@ export default function DashboardPage() {
   const nameOf = useName()
   const reduce = usePrefersReducedMotion()
 
-  const [billOpen, setBillOpen] = useState(false)
-  const [wasteOpen, setWasteOpen] = useState(false)
   const [range, setRange] = useState(() => ({
     preset: 'd7',
     from: isoDay(addDays(new Date(), -6)),
@@ -63,23 +52,12 @@ export default function DashboardPage() {
   const recent = data?.recent || []
 
   const openBill = () => {
-    if (window.matchMedia('(min-width: 640px)').matches) {
-      setBillOpen(true)
-    } else {
-      navigate('/purchases')
-    }
-  }
-
-  const openWaste = () => {
-    if (window.matchMedia('(min-width: 640px)').matches) {
-      setWasteOpen(true)
-    } else {
-      navigate('/wastage')
-    }
+    navigate('/purchases')
   }
 
   return (
     <Page accent="report">
+      <DashboardTasksProvider>
       <PageHeader
         icon={LayoutDashboard}
         title={t('dashboard.title')}
@@ -88,7 +66,10 @@ export default function DashboardPage() {
       />
 
       <Container className="space-y-6">
-        {/* Quick action stats card above the KPI row */}
+        {/* Red scrolling ticker for tasks with < 10 minutes remaining */}
+        <DashboardUrgentTicker />
+
+        {/* 3 Quick-action cards above the KPI row: New Bill, Manage Dishes, Tasks */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <button
             type="button"
@@ -108,115 +89,9 @@ export default function DashboardPage() {
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={openWaste}
-            className="card card-lift group relative overflow-hidden border-rose-300 bg-gradient-to-br from-rose-50/90 via-white to-white p-5 text-left hover:border-rose-500"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[15px] font-semibold text-rose-800">{t('wastage.title')}</span>
-              <span className="grid size-10 place-items-center rounded-xl bg-rose-600 text-white shadow-xs transition-transform duration-200 group-hover:scale-105">
-                <Trash2 className="size-5" />
-              </span>
-            </div>
-            <p className="mt-2 text-[22px] font-extrabold tracking-tight text-ink">{t('wastage.markWaste')}</p>
-            <p className="mt-1 line-clamp-1 text-[13px] text-stone-600">{t('wastage.markWasteHint')}</p>
-            <span className="mt-3 inline-flex items-center gap-1 text-[14px] font-bold text-rose-700 group-hover:translate-x-0.5 transition-transform">
-              + {t('wastage.markWaste')} <ArrowRight className="size-4" />
-            </span>
-          </button>
-
           <DashboardDishCard />
-        </div>
 
-        <DashboardMessages />
-
-        {/* Top KPI cards */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {loading && !data ? (
-            [0, 1, 2, 3].map((i) => (
-              <div key={i} className="card space-y-3 p-5">
-                <Skeleton className="h-4 w-28" />
-                <Skeleton className="h-9 w-36" />
-                <Skeleton className="h-4 w-24" />
-              </div>
-            ))
-          ) : (
-            <>
-              <div className="card border-indigo-200 p-5">
-                <div className="flex items-center justify-between text-stone-500">
-                  <span className="text-[15px] font-semibold">{t('dashboard.stockValue')}</span>
-                  <span className="grid size-10 place-items-center rounded-xl border border-indigo-200 bg-white text-indigo-600">
-                    <Package className="size-5" />
-                  </span>
-                </div>
-                <p className="mt-2 text-[30px] font-extrabold tracking-tight text-ink">
-                  <CountUp value={data?.stockValue || 0} format={(v) => fmtMoney(v, true)} />
-                </p>
-                <p className="mt-1 text-[14px] text-stone-500">
-                  {t('dashboard.itemsTracked', { count: data?.itemsCount || 0 })}
-                </p>
-              </div>
-
-              <div className="card border-saffron-200 p-5">
-                <div className="flex items-center justify-between text-stone-500">
-                  <span className="text-[15px] font-semibold">
-                    {range.preset === 'today' ? t('dashboard.todaySpend') : t('dashboard.rangeSpend')}
-                  </span>
-                  <span className="grid size-10 place-items-center rounded-xl border border-saffron-200 bg-white text-saffron-600">
-                    <IndianRupee className="size-5" />
-                  </span>
-                </div>
-                <p className="mt-2 text-[30px] font-extrabold tracking-tight text-ink">
-                  <CountUp
-                    value={range.preset === 'today' ? data?.todaySpend || 0 : data?.rangeSpend || 0}
-                    format={(v) => fmtMoney(v, true)}
-                  />
-                </p>
-                <p className="mt-1 text-[14px] text-stone-500 tabular">
-                  {t('dashboard.todaySpend')}: {fmtMoney(data?.todaySpend || 0, true)}
-                </p>
-              </div>
-
-              <Link
-                to="/stock"
-                className={`card card-lift p-5 ${lowStock.length > 0 ? 'border-amber-400' : 'border-emerald-200'}`}
-              >
-                <div className="flex items-center justify-between text-stone-600">
-                  <span className="text-[15px] font-semibold">{t('dashboard.lowItems')}</span>
-                  <span
-                    className={`grid size-10 place-items-center rounded-xl border bg-white ${
-                      lowStock.length > 0 ? 'border-amber-400 text-amber-600' : 'border-emerald-300 text-emerald-600'
-                    }`}
-                  >
-                    {lowStock.length > 0 ? <AlertTriangle className="size-5" /> : <CheckCircle2 className="size-5" />}
-                  </span>
-                </div>
-                <p className="mt-2 text-[30px] font-extrabold tracking-tight text-ink">
-                  <CountUp value={lowStock.length} format={(v) => Math.round(v)} />
-                </p>
-                <p className="mt-1 inline-flex items-center gap-1 text-[14px] font-semibold text-amber-800">
-                  {t('nav.stock')} <ArrowRight className="size-4" />
-                </p>
-              </Link>
-
-              <div className="card border-emerald-200 p-5">
-                <div className="flex items-center justify-between text-stone-500">
-                  <span className="text-[15px] font-semibold">{t('dashboard.usedToday')}</span>
-                  <span className="grid size-10 place-items-center rounded-xl border border-emerald-200 bg-white text-emerald-600">
-                    <Flame className="size-5" />
-                  </span>
-                </div>
-                <p className="mt-2 text-[30px] font-extrabold tracking-tight text-ink">
-                  <CountUp value={data?.todayUsedCost || 0} format={(v) => fmtMoney(v, true)} />
-                </p>
-                <p className="mt-1 flex items-center gap-1.5 text-[14px] font-medium text-rose-700 tabular">
-                  <Trash2 className="size-3.5" />
-                  {t('dashboard.wasteToday')}: {fmtMoney(data?.todayWasteCost || 0, true)}
-                </p>
-              </div>
-            </>
-          )}
+          <DashboardTasksCard />
         </div>
 
         {/* 7-day spend chart + Low-stock list */}
@@ -350,18 +225,7 @@ export default function DashboardPage() {
           )}
         </section>
       </Container>
-
-      <Sheet open={billOpen} onClose={() => setBillOpen(false)} title={t('purchases.newBill')} wide>
-        <div data-accent="purchase">
-          <PurchaseBillForm compact onSaved={() => setBillOpen(false)} />
-        </div>
-      </Sheet>
-
-      <Sheet open={wasteOpen} onClose={() => setWasteOpen(false)} title={t('wastage.markWaste')} wide>
-        <div data-accent="waste">
-          <WasteForm onSaved={() => setWasteOpen(false)} />
-        </div>
-      </Sheet>
+      </DashboardTasksProvider>
     </Page>
   )
 }

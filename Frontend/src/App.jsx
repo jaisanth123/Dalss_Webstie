@@ -20,6 +20,7 @@ const StockLevelsPage = lazy(() => import('./pages/StockLevelsPage'))
 const StockDetailPage = lazy(() => import('./pages/StockDetailPage'))
 const DailyCostReportPage = lazy(() => import('./pages/DailyCostReportPage'))
 const DishesRecipesPage = lazy(() => import('./pages/DishesRecipesPage'))
+const ManageDishesPage = lazy(() => import('./pages/ManageDishesPage'))
 const SuppliersPage = lazy(() => import('./pages/SuppliersPage'))
 const StaffPage = lazy(() => import('./pages/StaffPage'))
 const AttendancePage = lazy(() => import('./pages/AttendancePage'))
@@ -52,7 +53,7 @@ function AppRoutes() {
           <Route path="/" element={<HomeRedirect />} />
 
           {/* Cook & Store keeper screens (manager can also open them) */}
-          <Route path="/kitchen" element={<RequireAuth><KitchenHome /></RequireAuth>} />
+          <Route path="/kitchen" element={<RequireAuth managerOnly><KitchenHome /></RequireAuth>} />
           <Route path="/purchases" element={<RequireAuth><PurchasesPage /></RequireAuth>} />
           <Route path="/used" element={<RequireAuth><UsedTodayPage /></RequireAuth>} />
           <Route path="/dishes" element={<RequireAuth><DishesMadePage /></RequireAuth>} />
@@ -64,8 +65,9 @@ function AppRoutes() {
           <Route path="/stock/:id" element={<RequireAuth><StockDetailPage /></RequireAuth>} />
           <Route path="/report" element={<RequireAuth><DailyCostReportPage /></RequireAuth>} />
           <Route path="/recipes" element={<RequireAuth><DishesRecipesPage /></RequireAuth>} />
-          <Route path="/suppliers" element={<RequireAuth><SuppliersPage /></RequireAuth>} />
-          <Route path="/staff" element={<RequireAuth><StaffPage /></RequireAuth>} />
+          <Route path="/manage-dishes" element={<RequireAuth><ManageDishesPage /></RequireAuth>} />
+          <Route path="/suppliers" element={<RequireAuth managerOnly><SuppliersPage /></RequireAuth>} />
+          <Route path="/staff" element={<RequireAuth managerOnly><StaffPage /></RequireAuth>} />
 
           {/* Manager-only screen */}
           <Route path="/attendance" element={<RequireAuth managerOnly><AttendancePage /></RequireAuth>} />
@@ -86,8 +88,8 @@ export default function App() {
           <ToastProvider>
             <AppRoutes />
             <ToastContainer
-              position="top-center"
-              autoClose={5000}
+              position="top-right"
+              autoClose={1000}
               newestOnTop
               closeOnClick
               pauseOnFocusLoss

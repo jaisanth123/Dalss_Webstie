@@ -1,7 +1,7 @@
 'use strict';
 const express = require('express');
 const { Supplier } = require('../models');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requireRole } = require('../middleware/auth');
 const { requireBody, validateId, str, bool } = require('../middleware/validate');
 const { asyncHandler, notFound } = require('../utils/errors');
 
@@ -29,6 +29,7 @@ router.get(
 
 router.post(
   '/',
+  requireRole('manager'),
   requireBody,
   asyncHandler(async (req, res) => {
     res.status(201).json(await Supplier.create(readBody(req.body, true)));
@@ -37,6 +38,7 @@ router.post(
 
 router.put(
   '/:id',
+  requireRole('manager'),
   validateId(),
   requireBody,
   asyncHandler(async (req, res) => {
@@ -48,6 +50,7 @@ router.put(
 
 router.delete(
   '/:id',
+  requireRole('manager'),
   validateId(),
   asyncHandler(async (req, res) => {
     const s = await Supplier.findByIdAndUpdate(req.params.id, { $set: { active: false } }, { returnDocument: 'after' });

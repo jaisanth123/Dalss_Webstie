@@ -7,7 +7,7 @@ import { AlertCircle, Check, CloudOff, RotateCcw, X } from 'lucide-react'
  * that stays available for 30 seconds — no confirmation pop-ups.
  */
 const ToastCtx = createContext(null)
-const UNDO_MS = 30_000
+const UNDO_MS = 4_000
 
 export function ToastProvider({ children }) {
   const { t } = useTranslation()
@@ -23,7 +23,7 @@ export function ToastProvider({ children }) {
   const show = useCallback((opts) => {
     clearTimeout(timer.current)
     const id = Math.random()
-    const duration = opts.onUndo ? UNDO_MS : opts.tone === 'error' ? 6000 : 3500
+    const duration = opts.onUndo ? UNDO_MS : opts.tone === 'error' ? 1500 : 1000
     setToast({ ...opts, id, duration, start: Date.now() })
     timer.current = setTimeout(() => setToast((cur) => (cur?.id === id ? null : cur)), duration)
   }, [])
@@ -59,7 +59,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastCtx.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex justify-center px-3 pb-safe" aria-live="polite">
+      <div className="pointer-events-none fixed right-4 top-4 z-[60] flex w-[calc(100%-2rem)] max-w-sm flex-col items-end" aria-live="polite">
         {toast && (
           <div
             key={toast.id}

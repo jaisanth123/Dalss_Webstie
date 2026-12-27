@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BookOpen, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { BookOpen, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
 import { del, post, put } from '../lib/api'
@@ -9,6 +9,7 @@ import { convertQuantity, isWeightUnit } from '../lib/quantity'
 import { useName, useSaveState } from '../lib/hooks'
 import { HeaderTabAction } from '../components/Navbar'
 import { ItemPicker } from '../components/ItemPicker'
+import { PhotoCapture } from '../components/PhotoCapture'
 import { Container, Empty, Field, Page, PageHeader, Pic, SaveButton, Sheet, SkeletonList } from '../components/ui'
 
 export default function DishesRecipesPage() {
@@ -247,20 +248,16 @@ export default function DishesRecipesPage() {
             </Field>
           </div>
 
-          {editing && editing !== 'new' && (
-            <div className="flex items-center gap-3">
-              <Pic src={photo} size="md" />
-              <button
-                type="button"
-                onClick={refetchImage}
-                disabled={fetchingPhoto}
-                className="btn-soft min-h-9 px-3 text-[14px]"
-              >
-                <RefreshCw className={`size-4 ${fetchingPhoto ? 'animate-spin' : ''}`} />
-                {t('stock.refetchPhoto')}
-              </button>
-            </div>
-          )}
+          <PhotoCapture
+            value={photo}
+            onChange={(val) => {
+              setPhoto(val)
+              setRefreshPhoto(false)
+            }}
+            onRefetch={refetchImage}
+            refetching={fetchingPhoto}
+            showRefetch={Boolean(editing && editing !== 'new')}
+          />
 
           <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
